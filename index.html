@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5bd3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ημερολόγιο">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Ημερολόγιο Μαθημάτων</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f5bd3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='2'/%3E%3Cpath d='M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4'/%3E%3C/svg%3E">
+<style>
+/* ================= Βάση ================= */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --border: #e4e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #2f5bd3;
+  --accent-hover: #244bb5;
+  --accent-soft: #e9effc;
+
+  /* Διδάχθηκε (πράσινο) */
+  --ok-bg: #dcfce7; --ok-bd: #22c55e; --ok-tx: #14532d; --ok-strong: #15803d;
+  /* Δεν διδάχθηκε (κόκκινο) */
+  --no-bg: #fee2e2; --no-bd: #ef4444; --no-tx: #7f1d1d; --no-strong: #dc2626;
+  /* Αναπλήρωση (κίτρινο) */
+  --rp-bg: #fef3c7; --rp-bd: #f59e0b; --rp-tx: #78350f; --rp-strong: #b45309;
+  /* Χωρίς καταχώρηση */
+  --pd-bg: #e6e9ee; --pd-bd: #a9b2bf; --pd-tx: #3f4a5a;
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .07);
+  --topbar-h: 56px;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 22px; font-weight: 650; }
+h2 { font-size: 17px; font-weight: 650; }
+p { margin: 0 0 10px; }
+p:last-child { margin-bottom: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+/* Χρώματα κατάστασης ως μεταβλητές, για chips / κάρτες / σύνολα */
+.st-taught  { --c-bg: var(--ok-bg); --c-bd: var(--ok-bd); --c-tx: var(--ok-tx); --c-strong: var(--ok-strong); }
+.st-not     { --c-bg: var(--no-bg); --c-bd: var(--no-bd); --c-tx: var(--no-tx); --c-strong: var(--no-strong); }
+.st-repl    { --c-bg: var(--rp-bg); --c-bd: var(--rp-bd); --c-tx: var(--rp-tx); --c-strong: var(--rp-strong); }
+.st-pending { --c-bg: var(--pd-bg); --c-bd: var(--pd-bd); --c-tx: var(--pd-tx); --c-strong: #94a3b8; }
+.st-pending.overdue { --c-bd: #7d8898; }
+
+/* ================= Κουμπιά & πεδία ================= */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; padding: 0 14px;
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface); font-weight: 550; white-space: nowrap;
+  transition: background .12s, border-color .12s;
+}
+.btn:hover { background: var(--surface-2); border-color: #c3c8d0; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.danger { background: var(--no-strong); border-color: var(--no-strong); color: #fff; }
+.btn.danger:hover { background: #b91c1c; border-color: #b91c1c; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: rgba(17, 24, 39, .06); }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 14px; }
+.btn.big { min-height: 46px; padding: 0 22px; font-size: 16px; }
+.danger-text { color: var(--no-strong); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+.icon-btn {
+  width: 38px; height: 38px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface); font-size: 24px; line-height: 1; padding: 0 0 3px;
+}
+.icon-btn:hover { background: var(--surface-2); }
+
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+
+.input {
+  width: 100%; padding: 9px 11px;
+  border: 1px solid var(--border-strong); border-radius: 8px; background: #fff;
+}
+.input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
+
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label, .field-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hint { font-size: 12.5px; color: var(--muted); }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form-error { color: var(--no-strong); font-weight: 600; font-size: 14px; }
+
+.badge {
+  display: inline-block; vertical-align: middle; margin-left: 8px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--pd-bg); color: var(--pd-tx);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+}
+.card > h2 { margin-bottom: 10px; }
+
+/* ================= Πάνω μπάρα ================= */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  height: var(--topbar-h);
+  display: flex; align-items: center; gap: 20px;
+  padding: 0 16px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.brand svg { width: 26px; height: 26px; color: var(--accent); flex: none; }
+.tabs { display: flex; gap: 4px; }
+.tabs a {
+  padding: 8px 12px; border-radius: 8px;
+  color: var(--muted); text-decoration: none; font-weight: 600;
+}
+.tabs a:hover { background: var(--surface-2); color: var(--text); }
+.tabs a.active { background: var(--accent-soft); color: var(--accent); }
+
+.save-status {
+  margin-left: auto; min-width: 0; max-width: 42vw;
+  display: flex; align-items: center; gap: 8px;
+  border: 0; background: none; border-radius: 8px; padding: 6px 8px;
+  color: var(--muted); font-size: 13px; cursor: default;
+}
+.save-status .ss-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pd-bd); flex: none; }
+.save-status .ss-text { white-space: nowrap; }
+.save-status .ss-file {
+  border-left: 1px solid var(--border); padding-left: 8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.save-status.saved .ss-dot { background: var(--ok-bd); }
+.save-status.pending .ss-dot, .save-status.saving .ss-dot { background: var(--rp-bd); animation: pulse 1s infinite; }
+.save-status.local .ss-file { color: var(--rp-strong); font-weight: 600; }
+.save-status.error { color: var(--no-strong); background: var(--no-bg); cursor: pointer; }
+.save-status.error .ss-dot { background: var(--no-strong); }
+@keyframes pulse { 50% { opacity: .3; } }
+
+/* Κουμπί «MEGA» (iPad κ.λπ.): συγχρονισμός με το αρχείο του MEGA */
+.mega-btn {
+  margin-left: auto; min-height: 38px; flex: none;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+  font-weight: 650; font-size: 14px; color: var(--text);
+}
+.mega-btn[hidden], .save-status[hidden] { display: none; }
+.mega-btn:hover { background: var(--surface-2); }
+.mb-icon { width: 20px; height: 20px; color: var(--accent); display: inline-flex; }
+.mb-icon svg { width: 100%; height: 100%; }
+.mb-note { font-weight: 550; font-size: 13px; }
+.mb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rp-bd); flex: none; }
+.mega-btn.pending { background: var(--rp-bg); border-color: #fcd34d; color: var(--rp-tx); }
+.mega-btn.pending .mb-icon { color: var(--rp-strong); }
+.save-status + .mega-btn { margin-left: 0; }
+.save-status[hidden] + .mega-btn { margin-left: auto; }
+
+/* ================= Σελίδες ================= */
+.view { padding: 16px; }
+.page { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.empty { text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.empty p { color: var(--muted); max-width: 470px; }
+.empty-ic { width: 52px; height: 52px; color: #9db1e8; display: block; }
+.empty-ic svg, .welcome-logo svg { width: 100%; height: 100%; display: block; }
+
+/* ================= Μηνιαίο ημερολόγιο ================= */
+.calendar {
+  max-width: 1500px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px;
+  height: calc(100vh - var(--topbar-h) - 32px);
+  height: calc(100dvh - var(--topbar-h) - 32px);
+  min-height: 600px;
+}
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-title {
+  border: 0; background: none; border-radius: 8px;
+  padding: 4px 10px; min-width: 240px;
+  font-size: 24px; font-weight: 700; text-align: center;
+}
+.cal-title:hover { background: rgba(17, 24, 39, .06); }
+.caret { font-size: 13px; color: var(--muted); margin-left: 6px; vertical-align: middle; }
+
+.cal-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+.stat {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 550;
+  background: var(--c-bg); color: var(--c-tx);
+}
+.stat b { font-weight: 700; }
+.stat-ic { font-weight: 800; }
+
+.cal-grid {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow);
+}
+.cal-dow {
+  background: var(--surface-2); padding: 8px;
+  text-align: center; font-size: 13px; font-weight: 650; color: var(--muted);
+}
+.cal-dow.weekend { color: #9aa1ab; }
+
+.cell {
+  position: relative; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  padding: 6px; border: 0; border-radius: 0;
+  background: var(--surface); text-align: left;
+}
+.cell:hover { background: #f5f8ff; }
+.cell:focus-visible { outline-offset: -3px; }
+.cell.weekend { background: #fcfcfd; }
+.cell.other { background: #f8f9fa; }
+.cell.other .cell-num { color: #a3a9b2; }
+.cell.other .chips { opacity: .55; }
+.cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cell-num {
+  align-self: flex-start;
+  min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600;
+}
+.cell.today .cell-num { background: var(--accent); color: #fff; }
+
+.cell { container-type: inline-size; }
+.chips { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: hidden; }
+.chip-nm.short { display: none; }
+@container (max-width: 150px) {
+  .chip-nm.full { display: none; }
+  .chip-nm.short { display: inline; }
+}
+.chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 2px 6px; border-radius: 5px; border-left: 3px solid var(--c-bd);
+  background: var(--c-bg); color: var(--c-tx);
+  font-size: 12.5px; line-height: 1.35; white-space: nowrap; overflow: hidden;
+}
+.chip-ic { flex: none; font-size: 11px; font-weight: 800; }
+.chip-nm { overflow: hidden; text-overflow: ellipsis; }
+.chip.more { background: none; border: 0; padding-left: 4px; color: var(--muted); font-weight: 600; }
+
+/* ================= Ημέρα ================= */
+.day { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.day-toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.day-toolbar .back { justify-self: start; }
+.day-toolbar .jump { justify-self: end; }
+.day-nav { display: flex; align-items: center; gap: 14px; }
+.day-title { text-align: center; min-width: 230px; }
+.day-title h1 { font-size: 26px; }
+.day-date { margin-top: 2px; color: var(--muted); font-size: 15px; }
+.day-list { display: flex; flex-direction: column; gap: 12px; }
+
+/* Μπάρα προβολής / επεξεργασίας */
+.day-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 12px 10px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.day-bar-stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.day-bar-total { font-weight: 650; margin-right: 6px; }
+.day-bar-hint { font-size: 13px; color: var(--muted); }
+
+/* Κάρτα σε προβολή (μόνο ανάγνωση) — πατώντας την ανοίγει η επεξεργασία */
+.lesson-card.view { gap: 10px; cursor: pointer; }
+.lesson-card.view:hover { box-shadow: 0 4px 14px rgba(16, 24, 40, .12); border-color: var(--c-strong); }
+.lesson-card.view:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lc-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.lc-edit-hint {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--c-tx); background: rgba(255, 255, 255, .7); font-size: 15px;
+}
+.lesson-card.view:hover .lc-edit-hint { background: #fff; color: var(--accent); }
+
+/* Κάρτα σε επεξεργασία */
+.lesson-card.open { box-shadow: 0 0 0 3px var(--accent), 0 8px 24px rgba(16, 24, 40, .14); }
+.status-pill {
+  flex: none; padding: 4px 12px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 700; white-space: nowrap;
+  background: var(--c-strong); color: #fff;
+}
+.lesson-card.view.st-pending .status-pill { background: #fff; color: var(--pd-tx); font-weight: 600; border: 1px solid var(--pd-bd); }
+.lc-field { display: flex; flex-direction: column; gap: 2px; }
+.lc-label { font-size: 12.5px; font-weight: 650; color: var(--c-tx); opacity: .75; }
+.lc-value { font-size: 15px; color: var(--c-tx); }
+.lc-value.note {
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 8px 11px; border-radius: 8px; background: rgba(255, 255, 255, .65);
+}
+
+.lesson-card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-left: 6px solid var(--c-bd);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  transition: background .15s, border-color .15s;
+}
+.lesson-card.st-taught, .lesson-card.st-not, .lesson-card.st-repl, .lesson-card.st-pending {
+  background: var(--c-bg); border-color: var(--c-bd);
+}
+.lc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lc-name { font-size: 18px; font-weight: 650; }
+.lc-name .badge { margin-left: 10px; }
+.lc-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.lesson-card:not(.st-pending) .lc-sub { color: var(--c-tx); opacity: .8; }
+.lc-state { font-size: 14px; font-weight: 700; color: var(--c-tx); text-align: right; }
+.lesson-card.st-pending .lc-state { color: var(--muted); font-weight: 500; }
+
+.lc-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act {
+  min-height: 46px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1.5px solid var(--border-strong); border-radius: 9px;
+  background: var(--surface); font-weight: 600;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.act-taught      { --a: var(--ok-strong); --a-bg: var(--ok-bg); }
+.act-not_taught  { --a: var(--no-strong); --a-bg: var(--no-bg); }
+.act-replacement { --a: var(--rp-strong); --a-bg: var(--rp-bg); }
+.act .act-ic { color: var(--a); font-weight: 800; }
+.act:hover { border-color: var(--a); background: var(--a-bg); }
+.act[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+.act[aria-pressed="true"] .act-ic { color: #fff; }
+
+.lc-details { display: flex; flex-direction: column; gap: 10px; }
+.lesson-card .field label { color: var(--c-tx); }
+.lesson-card .input { border-color: rgba(0, 0, 0, .14); }
+.lc-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.lc-foot .btn.ghost { color: var(--c-tx); }
+
+/* ================= Μαθητές ================= */
+.search { max-width: 360px; }
+.student-list { padding: 0; overflow: hidden; }
+.student-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center; gap: 18px;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+}
+.student-row:first-child { border-top: 0; }
+.student-row.ended { opacity: .6; }
+.sr-name { font-size: 16px; font-weight: 650; }
+.sr-meta { margin-top: 2px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-days { display: flex; gap: 4px; }
+.day-pill {
+  width: 38px; padding: 3px 0; border-radius: 6px; text-align: center;
+  font-size: 12px; font-weight: 600;
+  background: var(--surface-2); color: #b3b9c2; border: 1px solid var(--border);
+}
+.day-pill.on { background: var(--accent-soft); color: var(--accent); border-color: #c5d3f5; }
+.sr-actions { display: flex; gap: 6px; }
+
+.weekly-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.wk-col { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 96px; min-width: 0; }
+.wk-day { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 8px; font-size: 13px; font-weight: 650; }
+.wk-count { color: var(--accent); }
+.wk-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wk-col li {
+  padding: 3px 7px; border-radius: 5px; background: #fff; border: 1px solid var(--border);
+  font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-toggle {
+  min-height: 42px; border: 1.5px solid var(--border-strong); border-radius: 8px;
+  background: #fff; font-weight: 600; padding: 0;
+}
+.day-toggle:hover { border-color: var(--accent); }
+.day-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ================= Ρυθμίσεις ================= */
+.page.settings { max-width: 1180px; }
+.settings-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; align-items: start; }
+.settings-nav {
+  position: sticky; top: calc(var(--topbar-h) + 16px);
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.settings-nav a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-radius: 8px;
+  color: var(--text); text-decoration: none; font-weight: 550;
+}
+.settings-nav a:hover { background: var(--surface-2); }
+.settings-nav a.active { background: var(--accent-soft); color: var(--accent); }
+.nav-count {
+  min-width: 24px; padding: 1px 7px; border-radius: 999px; text-align: center;
+  font-size: 12px; font-weight: 700; background: var(--pd-bg); color: var(--pd-tx);
+}
+.settings-nav a.active .nav-count { background: var(--accent); color: #fff; }
+.settings-content { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.students { display: flex; flex-direction: column; gap: 16px; }
+.section-title { font-size: 20px; }
+
+/* Κουμπί επιλογής αρχείου (<label> με κρυμμένο <input type=file>) */
+.file-btn { position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file-input {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+  opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none;
+}
+.pending-text { color: var(--rp-strong); }
+
+.btn:disabled, .btn:disabled:hover { opacity: .5; cursor: not-allowed; background: var(--surface); border-color: var(--border-strong); }
+.btn.primary:disabled, .btn.primary:disabled:hover { background: var(--accent); border-color: var(--accent); }
+
+.actions-card { padding: 6px 18px; }
+.actions-card > h2 { margin: 12px 0 2px; }
+.action-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 0; border-top: 1px solid var(--border);
+}
+.actions-card > .action-row:first-child, .actions-card > h2 + .action-row { border-top: 0; }
+.action-text { min-width: 0; }
+.action-title { font-weight: 650; margin-bottom: 2px; }
+.action-row .btn { flex: none; }
+
+.file-current {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; margin-bottom: 10px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid #c5d3f5;
+}
+.file-current.local { background: var(--rp-bg); border-color: #fcd34d; }
+.file-ic { width: 34px; height: 34px; color: var(--accent); flex: none; }
+.file-current.local .file-ic { color: var(--rp-strong); }
+.file-ic svg { width: 100%; height: 100%; display: block; }
+.file-name { font-size: 17px; font-weight: 650; word-break: break-all; }
+
+.steps { margin: 6px 0 0; padding-left: 22px; }
+.steps li { margin-bottom: 8px; }
+.steps li:last-child { margin-bottom: 0; }
+.steps .url { word-break: break-all; }
+
+/* ================= Αρχική οθόνη ================= */
+.welcome { max-width: 840px; margin: 5vh auto 0; display: flex; flex-direction: column; gap: 18px; }
+.welcome-head { text-align: center; }
+.welcome-logo { display: inline-block; width: 64px; height: 64px; color: var(--accent); }
+.welcome-head h1 { font-size: 30px; margin: 10px 0 6px; }
+.welcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.choice { display: flex; flex-direction: column; gap: 10px; }
+.choice p { color: var(--muted); flex: 1; }
+.welcome-resume {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--accent-soft); border-color: #c5d3f5;
+}
+.resume-name { font-size: 17px; font-weight: 650; word-break: break-all; }
+.welcome-foot { text-align: center; font-size: 14px; }
+.notice {
+  padding: 12px 14px; border-radius: var(--radius);
+  background: var(--rp-bg); color: var(--rp-tx); border: 1px solid #fcd34d;
+}
+
+/* ================= Παράθυρα διαλόγου ================= */
+.dialog {
+  width: min(540px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  padding: 0; border: 0; border-radius: 14px;
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+}
+.dialog::backdrop { background: rgba(15, 23, 42, .45); }
+.dialog-title { padding: 18px 20px 0; font-size: 19px; }
+.dialog-body { padding: 14px 20px; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 6px 20px 18px; }
+.month-picker { width: min(420px, calc(100vw - 24px)); }
+
+/* Παράθυρο συγχρονισμού με MEGA */
+.sync-intro { margin: 0 0 12px; }
+.sync-step { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--border); }
+.sync-num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700;
+}
+.sync-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sync-main h3 { margin: 3px 0 0; font-size: 16px; }
+.sync-main p { margin: 0; }
+.sync-meta { font-size: 13px; color: var(--muted); }
+.sync-meta.pending { color: var(--rp-strong); font-weight: 600; }
+.mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.mp-year { font-size: 20px; font-weight: 700; }
+.mp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mp-month { min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-weight: 550; }
+.mp-month:hover { background: var(--surface-2); }
+.mp-month.now { border-color: var(--accent); color: var(--accent); }
+.mp-month.current { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ================= Ειδοποιήσεις ================= */
+.toasts {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.toast {
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px; border-radius: 10px;
+  background: #1f2937; color: #fff; font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+  animation: toast-in .2s ease-out;
+}
+.toast.success { background: #166534; }
+.toast.error { background: #b91c1c; }
+.toast.leaving { opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ================= Μικρότερες οθόνες ================= */
+@media (max-width: 1000px) {
+  .brand span { display: none; }
+  .save-status .ss-file { display: none; }
+}
+
+@media (max-width: 760px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .settings-nav a { white-space: nowrap; }
+  .action-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .weekly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lc-actions { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .view { padding: 10px; }
+  .topbar { gap: 8px; padding: 0 10px; }
+  .tabs a { padding: 8px; font-size: 14px; }
+  .save-status .ss-text { display: none; }
+  .mega-btn .mb-note { display: none; }
+
+  .calendar { height: auto; min-height: 0; }
+  .cal-title { font-size: 18px; min-width: 0; padding: 4px 6px; white-space: nowrap; }
+  .cal-title .caret { display: none; }
+  .cal-nav { width: 100%; justify-content: space-between; }
+  .cell { min-height: 62px; padding: 4px; }
+  .cell-num { font-size: 13px; min-width: 22px; height: 22px; }
+  .chips { flex-direction: row; flex-wrap: wrap; gap: 3px; padding-left: 3px; }
+  .chip { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--c-bd); }
+  .chip .chip-ic, .chip .chip-nm.full, .chip .chip-nm.short, .chip .more-word { display: none; }
+  .chip.more { width: auto; height: auto; padding: 0; font-size: 11px; line-height: 10px; }
+
+  .day-toolbar { grid-template-columns: 1fr auto; }
+  .day-toolbar .day-nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+  .day-title { min-width: 0; }
+  .field-row { grid-template-columns: 1fr; }
+  .day-toggles { gap: 4px; }
+  .day-toggle { font-size: 13px; }
+}
+
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar" hidden>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+    <span>Ημερολόγιο Μαθημάτων</span>
+  </div>
+  <nav class="tabs" aria-label="Κύριο μενού">
+    <a href="#/calendar" data-tab="calendar">Ημερολόγιο</a>
+    <a href="#/settings" data-tab="settings">Ρυθμίσεις</a>
+  </nav>
+  <button type="button" class="save-status" id="save-status"></button>
+  <button type="button" class="mega-btn" id="mega-sync" hidden></button>
+</header>
+<main id="view" class="view"></main>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<noscript><p style="padding:24px">Η εφαρμογή χρειάζεται JavaScript για να λειτουργήσει.</p></noscript>
+<script>
+'use strict';
+
+/* ================= Ελληνικά κείμενα ================= */
+
+const GR = {
+  months: ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος',
+    'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'],
+  monthsGen: ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου',
+    'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
+  days: ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'],
+  daysShort: ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'],
+};
+
+// Η εβδομάδα ξεκινά Δευτέρα (getDay(): 0 = Κυριακή ... 6 = Σάββατο)
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+const STATUSES = {
+  taught: {
+    label: 'Διδάχθηκε', icon: '✓', cls: 'st-taught',
+    noteLabel: 'Τι διδάχθηκε', notePh: 'π.χ. Κεφάλαιο 3 – ασκήσεις 1 έως 5',
+  },
+  not_taught: {
+    label: 'Δεν διδάχθηκε', icon: '✕', cls: 'st-not',
+    noteLabel: 'Λόγος που δεν έγινε το μάθημα', notePh: 'π.χ. ασθένεια, ακύρωση από τον γονέα…',
+  },
+  replacement: {
+    label: 'Αναπλήρωση', icon: '⇄', cls: 'st-repl',
+    noteLabel: 'Σημείωση', notePh: 'π.χ. τι έγινε στο μάθημα της αναπλήρωσης',
+  },
+};
+const STATUS_ORDER = ['taught', 'not_taught', 'replacement'];
+
+// Η διεύθυνση της έκδοσης web (για το iPad), όταν ανέβει κάπου. Εμφανίζεται στις Οδηγίες.
+const WEB_URL = '';
+
+const ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" ' +
+  'height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>';
+
+/* ================= Ημερομηνίες (τοπική ώρα, μορφή YYYY-MM-DD) ================= */
+
+const pad = n => String(n).padStart(2, '0');
+
+function toISO(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function fromISO(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function todayISO() { return toISO(new Date()); }
+function addDays(iso, n) {
+  const d = fromISO(iso);
+  d.setDate(d.getDate() + n);
+  return toISO(d);
+}
+function monthKey(y, m) {
+  const d = new Date(y, m, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+function formatLong(iso) {
+  const d = fromISO(iso);
+  return `${GR.days[d.getDay()]}, ${d.getDate()} ${GR.monthsGen[d.getMonth()]} ${d.getFullYear()}`;
+}
+function formatShort(iso) {
+  if (!iso) return '';
+  const d = fromISO(iso);
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+
+/* ================= Διάφορα ================= */
+
+const collator = new Intl.Collator('el', { sensitivity: 'base', numeric: true });
+const byName = (a, b) => collator.compare(a.name, b.name);
+
+// Αφαιρεί τόνους/διαλυτικά για αναζήτηση ("Μαρία" == "μαρια")
+function fold(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function uid(prefix) {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function debounce(fn, ms) {
+  let t = null;
+  let last = [];
+  const run = () => { t = null; fn(...last); };
+  const d = (...args) => { last = args; clearTimeout(t); t = setTimeout(run, ms); };
+  d.flush = () => { if (t) { clearTimeout(t); run(); } };
+  d.cancel = () => { clearTimeout(t); t = null; };
+  return d;
+}
+
+/* ================= DOM ================= */
+
+// h('div', { class: 'x', onclick: fn }, 'κείμενο', child, [children...])
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  let value;
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'value') value = v;
+      else if (k === 'dataset') Object.assign(el.dataset, v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    }
+  }
+  appendAll(el, children);
+  if (value !== undefined) el.value = value; // μετά τα <option>
+  return el;
+}
+
+function appendAll(el, children) {
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false || c === '') continue;
+    el.append(c instanceof Node ? c : String(c));
+  }
+  return el;
+}
+
+function iconEl(cls) {
+  const span = h('span', { class: cls });
+  span.innerHTML = ICON_SVG; // στατικό SVG
+  return span;
+}
+
+// Κουμπί επιλογής αρχείου: <label> με το <input type=file> μέσα του, ώστε το
+// παράθυρο επιλογής να ανοίγει απευθείας από το πάτημα (το iPad δεν ανοίγει
+// αξιόπιστα παράθυρο επιλογής που ζητείται από κώδικα).
+function fileButton(text, cls, onFile, accept = '.json,application/json') {
+  const input = h('input', { type: 'file', accept, class: 'file-input' });
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    input.value = ''; // ώστε να μπορεί να επιλεγεί ξανά το ίδιο αρχείο
+    input.blur();
+    if (file) onFile(file);
+  });
+  return h('label', { class: 'btn file-btn ' + (cls || '') }, text, input);
+}
+
+let fieldSeq = 0;
+function field(label, control, hint) {
+  if (!control.id) control.id = 'f' + (++fieldSeq);
+  return h('div', { class: 'field' },
+    h('label', { for: control.id }, label),
+    control,
+    hint ? h('div', { class: 'hint' }, hint) : null);
+}
+
+// Διατήρηση εστίασης/κέρσορα όταν ξαναζωγραφίζεται ένα κομμάτι της σελίδας.
+function captureFocus(scope) {
+  const a = document.activeElement;
+  if (!a || !scope.contains(a) || !a.dataset || !a.dataset.fk) return null;
+  return { fk: a.dataset.fk, start: a.selectionStart, end: a.selectionEnd, scroll: a.scrollTop };
+}
+function restoreFocus(scope, f) {
+  if (!f) return;
+  const el = scope.querySelector(`[data-fk="${CSS.escape(f.fk)}"]`);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  try { if (typeof f.start === 'number') el.setSelectionRange(f.start, f.end); } catch { /* δεν υποστηρίζεται */ }
+  el.scrollTop = f.scroll || 0;
+}
+
+/* ================= Μηνύματα & παράθυρα διαλόγου ================= */
+
+function toast(message, kind = 'info', ms = 3200) {
+  const box = document.getElementById('toasts');
+  const t = h('div', { class: 'toast ' + kind, role: kind === 'error' ? 'alert' : 'status' }, message);
+  box.append(t);
+  setTimeout(() => {
+    t.classList.add('leaving');
+    setTimeout(() => t.remove(), 260);
+  }, ms);
+}
+
+// buttons: [{ text, cls, value, onClick(close) }]; content: Node ή (close) => Node
+function showDialog({ title, content, buttons, className = '', initialFocus }) {
+  return new Promise(resolve => {
+    let result = null;
+    const dlg = h('dialog', { class: 'dialog ' + className });
+    const close = value => { result = value; dlg.close(); };
+    const body = typeof content === 'function' ? content(close) : content;
+    const footer = buttons && buttons.length
+      ? h('div', { class: 'dialog-actions' }, buttons.map(b => h('button', {
+        type: 'button',
+        class: 'btn ' + (b.cls || ''),
+        onclick: () => (b.onClick ? b.onClick(close) : close(b.value)),
+      }, b.text)))
+      : null;
+    appendAll(dlg, [h('h2', { class: 'dialog-title' }, title), h('div', { class: 'dialog-body' }, body), footer]);
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(result); });
+    document.body.append(dlg);
+    dlg.showModal();
+    if (initialFocus) initialFocus.focus();
+  });
+}
+
+function confirmDialog(title, message, { okText = 'OK', danger = false } = {}) {
+  return showDialog({
+    title,
+    content: message instanceof Node ? message : h('p', null, message),
+    buttons: [
+      { text: 'Ακύρωση', value: false },
+      { text: okText, cls: danger ? 'danger' : 'primary', value: true },
+    ],
+  }).then(Boolean);
+}
+
+function errorMessage(e) {
+  if (!e) return 'Άγνωστο σφάλμα.';
+  if (e.message === 'NOT_OUR_FILE') return 'Το αρχείο αυτό δεν είναι αρχείο του Ημερολογίου Μαθημάτων.';
+  if (e instanceof SyntaxError) return 'Το αρχείο είναι κατεστραμμένο ή δεν είναι έγκυρο αρχείο δεδομένων.';
+  switch (e.name) {
+    case 'NotFoundError': return 'Το αρχείο δεν βρέθηκε. Ίσως μετακινήθηκε, μετονομάστηκε ή διαγράφηκε.';
+    case 'NotAllowedError':
+    case 'SecurityError': return 'Δεν δόθηκε άδεια πρόσβασης στο αρχείο.';
+    case 'NoModificationAllowedError':
+    case 'InvalidStateError': return 'Το αρχείο χρησιμοποιείται από άλλο πρόγραμμα. Δοκιμάστε ξανά σε λίγο.';
+    case 'QuotaExceededError': return 'Δεν υπάρχει αρκετός χώρος αποθήκευσης.';
+    default: return 'Σφάλμα: ' + (e.message || e.name);
+  }
+}
+
+</script>
+<script>
+'use strict';
+
+/*
+ * Πού αποθηκεύονται τα δεδομένα.
+ *
+ * FileBackend  – ένα αρχείο .json στον δίσκο (π.χ. μέσα στον φάκελο του MEGA).
+ *                Χρησιμοποιεί το File System Access API (Chrome / Edge σε Windows & Mac).
+ *                Το αρχείο γράφεται ολόκληρο σε κάθε αποθήκευση, ώστε το MEGA να
+ *                συγχρονίζει πάντα ένα πλήρες, έγκυρο αρχείο.
+ * LocalBackend – αποθήκευση μέσα στον browser (για Safari / iPad / Firefox).
+ *                Ο συγχρονισμός με το αρχείο του MEGA γίνεται από το sync.js.
+ */
+const Storage = (() => {
+  const supportsFS = typeof window.showOpenFilePicker === 'function' &&
+    typeof window.showSaveFilePicker === 'function';
+  const DEFAULT_NAME = 'imerologio-mathimaton.json';
+  const PICKER_ID = 'imerologio';
+  const PICKER_TYPES = [{
+    description: 'Δεδομένα Ημερολογίου Μαθημάτων',
+    accept: { 'application/json': ['.json'] },
+  }];
+  const LOCAL_KEY = 'imerologio.data';
+  const MODE_KEY = 'imerologio.mode';
+
+  /* ---- μικρή αποθήκη κλειδιού/τιμής σε IndexedDB (για να θυμόμαστε το αρχείο) ---- */
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('imerologio', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function kv(mode, fn) {
+    const db = await idbOpen();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', mode);
+        const req = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+  const kvGet = key => kv('readonly', s => s.get(key));
+  const kvSet = (key, val) => kv('readwrite', s => s.put(val, key));
+  const kvDel = key => kv('readwrite', s => s.delete(key));
+
+  class FileBackend {
+    constructor(handle) {
+      this.kind = 'file';
+      this.handle = handle;
+      this.lastModified = null; // τελευταία έκδοση του αρχείου που διαβάσαμε/γράψαμε
+    }
+    get label() { return this.handle.name; }
+
+    async permission(request) {
+      const opts = { mode: 'readwrite' };
+      let p = await this.handle.queryPermission(opts);
+      if (p !== 'granted' && request) p = await this.handle.requestPermission(opts);
+      return p === 'granted';
+    }
+    async size() {
+      return (await this.handle.getFile()).size;
+    }
+    async read() {
+      const file = await this.handle.getFile();
+      const text = await file.text();
+      this.lastModified = file.lastModified;
+      return text.trim() ? JSON.parse(text) : null;
+    }
+    async write(obj) {
+      const w = await this.handle.createWritable();
+      try {
+        await w.write(JSON.stringify(obj, null, 1));
+        await w.close();
+      } catch (e) {
+        try { await w.abort(); } catch { /* ήδη κλειστό */ }
+        throw e;
+      }
+      this.lastModified = (await this.handle.getFile()).lastModified;
+    }
+    // Άλλαξε το αρχείο από άλλη συσκευή (π.χ. το MEGA κατέβασε νέα έκδοση);
+    async changedExternally() {
+      if (this.lastModified === null) return false;
+      const file = await this.handle.getFile();
+      return file.lastModified !== this.lastModified;
+    }
+  }
+
+  class LocalBackend {
+    constructor() { this.kind = 'local'; }
+    get label() { return supportsFS ? 'Μόνο σε αυτόν τον browser' : 'Σε αυτή τη συσκευή'; }
+    async permission() { return true; }
+    async read() {
+      const text = localStorage.getItem(LOCAL_KEY);
+      return text ? JSON.parse(text) : null;
+    }
+    async write(obj) { localStorage.setItem(LOCAL_KEY, JSON.stringify(obj)); }
+    async changedExternally() { return false; }
+  }
+
+  async function remember(backend) {
+    try { localStorage.setItem(MODE_KEY, backend.kind); } catch { /* ignore */ }
+    try {
+      await kvSet('backend', backend.kind === 'file'
+        ? { kind: 'file', handle: backend.handle }
+        : { kind: 'local' });
+    } catch (e) {
+      console.warn('Δεν ήταν δυνατή η απομνημόνευση του αρχείου', e);
+    }
+  }
+
+  async function restore() {
+    let saved;
+    try { saved = await kvGet('backend'); } catch { saved = undefined; }
+    if (saved && saved.kind === 'file' && saved.handle) return new FileBackend(saved.handle);
+    if ((saved && saved.kind === 'local') || localStorage.getItem(MODE_KEY) === 'local') return new LocalBackend();
+    return null;
+  }
+
+  async function forget() {
+    try { localStorage.removeItem(MODE_KEY); } catch { /* ignore */ }
+    try { await kvDel('backend'); } catch { /* ignore */ }
+  }
+
+  // Πρέπει να καλούνται απευθείας από κλικ του χρήστη.
+  async function pickNew(suggestedName = DEFAULT_NAME) {
+    const handle = await window.showSaveFilePicker({ suggestedName, types: PICKER_TYPES, id: PICKER_ID });
+    return new FileBackend(handle);
+  }
+  async function pickExisting() {
+    const [handle] = await window.showOpenFilePicker({
+      types: PICKER_TYPES, id: PICKER_ID, multiple: false, mode: 'readwrite',
+    });
+    return new FileBackend(handle);
+  }
+
+  function downloadJSON(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: filename, hidden: true });
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+
+  const isAbort = e => !!e && e.name === 'AbortError';
+
+  return {
+    supportsFS, DEFAULT_NAME, FileBackend, LocalBackend,
+    remember, restore, forget, pickNew, pickExisting, downloadJSON, isAbort,
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+/*
+ * Μοντέλο δεδομένων.
+ *
+ * {
+ *   app: 'imerologio-mathimaton', version: 1, updatedAt,
+ *   students: [{ id, name, days: [0..6], startDate, endDate, notes, updatedAt }],
+ *   deletedStudents: { [id]: διαγράφηκε-στις },
+ *   lessons: { 'YYYY-MM-DD': { [studentId]: { status, note, replacementId, replacementName, updatedAt } } }
+ * }
+ *
+ * Κάθε εγγραφή έχει updatedAt, ώστε όταν το αρχείο έχει αλλάξει από άλλον υπολογιστή
+ * (μέσω MEGA) να γίνεται συγχώνευση ανά εγγραφή αντί να χάνονται αλλαγές.
+ */
+const DB = (() => {
+  const APP_ID = 'imerologio-mathimaton';
+  const CACHE_KEY = 'imerologio.cache';
+
+  let data = null;
+  let backend = null;
+  let dirty = false;
+  let saving = false;
+  let saveTimer = null;
+  let status = 'idle';
+  let lastError = null;
+  const changeFns = new Set();
+  const statusFns = new Set();
+
+  // Όλες οι λειτουργίες αρχείου εκτελούνται μία-μία.
+  let chain = Promise.resolve();
+  function exclusive(fn) {
+    const p = chain.then(fn, fn);
+    chain = p.catch(() => {});
+    return p;
+  }
+
+  const stamp = () => new Date().toISOString();
+
+  function empty() {
+    const now = stamp();
+    return { app: APP_ID, version: 1, createdAt: now, updatedAt: now, students: [], deletedStudents: {}, lessons: {} };
+  }
+
+  function isOurs(raw) { return !!raw && typeof raw === 'object' && raw.app === APP_ID; }
+
+  function normalize(raw) {
+    if (raw == null) return empty();
+    if (!isOurs(raw)) throw new Error('NOT_OUR_FILE');
+    const d = { ...empty(), ...raw };
+    d.students = (Array.isArray(d.students) ? d.students : [])
+      .filter(s => s && s.id)
+      .map(s => ({
+        name: '', startDate: '', endDate: '', notes: '', updatedAt: '',
+        ...s,
+        days: Array.isArray(s.days) ? s.days.map(Number).filter(n => n >= 0 && n <= 6) : [],
+      }));
+    d.deletedStudents = d.deletedStudents && typeof d.deletedStudents === 'object' ? d.deletedStudents : {};
+    d.lessons = d.lessons && typeof d.lessons === 'object' ? d.lessons : {};
+    return d;
+  }
+
+  const newer = (a, b) => (a.updatedAt || '') > (b.updatedAt || '');
+
+  // Συγχώνευση: για κάθε εγγραφή κρατάμε τη νεότερη έκδοση.
+  function merge(local, remote) {
+    const out = { ...remote, ...local };
+
+    out.deletedStudents = { ...remote.deletedStudents };
+    for (const [id, ts] of Object.entries(local.deletedStudents)) {
+      if (!out.deletedStudents[id] || ts > out.deletedStudents[id]) out.deletedStudents[id] = ts;
+    }
+
+    const byId = new Map();
+    for (const s of remote.students) byId.set(s.id, s);
+    for (const s of local.students) {
+      const cur = byId.get(s.id);
+      if (!cur || newer(s, cur)) byId.set(s.id, s);
+    }
+    out.students = [...byId.values()].filter(s => {
+      const del = out.deletedStudents[s.id];
+      return !del || (s.updatedAt || '') > del;
+    });
+
+    const alive = new Set(out.students.map(s => s.id));
+    out.lessons = {};
+    for (const src of [remote.lessons, local.lessons]) {
+      for (const [date, entries] of Object.entries(src || {})) {
+        for (const [sid, e] of Object.entries(entries || {})) {
+          if (!alive.has(sid) || !e) continue;
+          const day = out.lessons[date] || (out.lessons[date] = {});
+          const cur = day[sid];
+          if (!cur || newer(e, cur)) day[sid] = e;
+        }
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- ειδοποιήσεις ---------------- */
+
+  function emit(kind) {
+    changeFns.forEach(fn => { try { fn(kind); } catch (e) { console.error(e); } });
+  }
+  function setStatus(s, err = null) {
+    status = s;
+    lastError = err;
+    statusFns.forEach(fn => { try { fn(s, err); } catch (e) { console.error(e); } });
+  }
+
+  /* ---------------- αποθήκευση ---------------- */
+
+  // Αντίγραφο ασφαλείας στον browser σε περίπτωση που το αρχείο δεν είναι διαθέσιμο.
+  function cache() {
+    if (!backend || backend.kind !== 'file') return;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ file: backend.label, at: stamp(), data })); } catch { /* γεμάτο */ }
+  }
+
+  function touch() {
+    data.updatedAt = stamp();
+    dirty = true;
+    cache();
+    emit('local');
+    schedule();
+  }
+
+  function schedule(ms = 350) {
+    clearTimeout(saveTimer);
+    if (!saving) setStatus('pending');
+    saveTimer = setTimeout(flush, ms);
+  }
+
+  function flush() {
+    clearTimeout(saveTimer);
+    return exclusive(async () => {
+      if (!backend || !dirty) return;
+      saving = true;
+      dirty = false;
+      setStatus('saving');
+      let failed = false;
+      try {
+        if (await backend.changedExternally()) {
+          const remote = normalize(await backend.read());
+          data = merge(data, remote);
+          emit('remote');
+        }
+        await backend.write(data);
+      } catch (e) {
+        failed = true;
+        dirty = true;
+        console.error('Αποτυχία αποθήκευσης', e);
+        setStatus('error', e);
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flush, 5000);
+      } finally {
+        saving = false;
+      }
+      if (!failed) {
+        if (dirty) schedule(150);
+        else setStatus('saved');
+      }
+    });
+  }
+
+  // Έλεγχος αν το αρχείο άλλαξε από άλλη συσκευή (καλείται περιοδικά).
+  function checkRemote() {
+    return exclusive(async () => {
+      if (!backend || saving || dirty) return false;
+      try {
+        if (!(await backend.changedExternally())) return false;
+        const remote = normalize(await backend.read());
+        if (remote.updatedAt === data.updatedAt) return false;
+        data = merge(data, remote);
+        cache();
+        emit('remote');
+        return true;
+      } catch (e) {
+        console.warn('Έλεγχος αρχείου απέτυχε', e);
+        return false;
+      }
+    });
+  }
+
+  /* ---------------- άνοιγμα / κλείσιμο ---------------- */
+
+  async function open(b) {
+    await flush();
+    const raw = await b.read();
+    const d = normalize(raw);
+    clearTimeout(saveTimer);
+    backend = b;
+    data = d;
+    dirty = false;
+    if (raw == null) { // νέο, άδειο αρχείο
+      dirty = true;
+      await flush();
+    } else {
+      setStatus('saved');
+    }
+    emit('open');
+  }
+
+  // Μεταφορά των τρεχόντων δεδομένων σε νέο αρχείο.
+  async function adopt(b) {
+    await flush();
+    b.lastModified = null;
+    backend = b;
+    dirty = true;
+    await flush();
+    if (status === 'error') throw lastError;
+    emit('open');
+  }
+
+  function close() {
+    clearTimeout(saveTimer);
+    backend = null;
+    data = null;
+    dirty = false;
+    setStatus('idle');
+  }
+
+  // Νέα προσπάθεια μετά από σφάλμα (από κλικ, ώστε να μπορεί να ζητηθεί ξανά άδεια).
+  async function retry() {
+    if (!backend) return;
+    try { await backend.permission(true); } catch { /* θα φανεί στο flush */ }
+    dirty = true;
+    await flush();
+  }
+
+  /* ---------------- ερωτήματα ---------------- */
+
+  function students() { return [...data.students].sort(byName); }
+  function student(id) { return data.students.find(s => s.id === id) || null; }
+
+  function isScheduled(s, iso) {
+    const wd = fromISO(iso).getDay();
+    return s.days.includes(wd) &&
+      (!s.startDate || s.startDate <= iso) &&
+      (!s.endDate || iso <= s.endDate);
+  }
+
+  function entry(iso, sid) {
+    const e = data.lessons[iso] && data.lessons[iso][sid];
+    return e && e.status ? e : null;
+  }
+
+  // Οι μαθητές μιας ημέρας: όσοι έχουν πρόγραμμα + όσοι έχουν καταχώρηση εκείνη τη μέρα.
+  function dayList(iso) {
+    const out = [];
+    for (const s of data.students) {
+      const scheduled = isScheduled(s, iso);
+      const e = entry(iso, s.id);
+      if (scheduled || e) out.push({ student: s, entry: e, scheduled });
+    }
+    return out.sort((a, b) => byName(a.student, b.student));
+  }
+
+  function monthStats(y, m, today) {
+    const stats = { taught: 0, not_taught: 0, replacement: 0, pending: 0 };
+    const n = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= n; d++) {
+      const iso = toISO(new Date(y, m, d));
+      for (const it of dayList(iso)) {
+        if (it.entry) stats[it.entry.status] = (stats[it.entry.status] || 0) + 1;
+        else if (iso < today) stats.pending++;
+      }
+    }
+    return stats;
+  }
+
+  function countEntries(sid) {
+    let n = 0;
+    for (const day of Object.values(data.lessons)) if (day[sid] && day[sid].status) n++;
+    return n;
+  }
+
+  function replacementName(e) {
+    if (!e || !e.replacementId) return e && e.replacementName ? e.replacementName : '';
+    const s = student(e.replacementId);
+    return s ? s.name : (e.replacementName || '');
+  }
+
+  /* ---------------- αλλαγές ---------------- */
+
+  function saveStudent(input) {
+    const clean = {
+      name: String(input.name || '').trim(),
+      days: [...new Set(input.days)].sort(),
+      startDate: input.startDate || '',
+      endDate: input.endDate || '',
+      notes: String(input.notes || '').trim(),
+    };
+    let s = input.id ? student(input.id) : null;
+    if (s) {
+      Object.assign(s, clean, { updatedAt: stamp() });
+    } else {
+      s = { id: uid('s'), ...clean, createdAt: stamp(), updatedAt: stamp() };
+      data.students.push(s);
+    }
+    touch();
+    return s;
+  }
+
+  function deleteStudent(id) {
+    data.students = data.students.filter(s => s.id !== id);
+    data.deletedStudents[id] = stamp();
+    for (const day of Object.values(data.lessons)) delete day[id];
+    touch();
+  }
+
+  function setEntry(iso, sid, patch) {
+    const day = data.lessons[iso] || (data.lessons[iso] = {});
+    const cur = day[sid] || { status: null, note: '', replacementId: '', replacementName: '' };
+    day[sid] = { ...cur, ...patch, updatedAt: stamp() };
+    touch();
+  }
+
+  // Η εγγραφή μένει με status null ώστε η "αναίρεση" να συγχρονίζεται και σε άλλες συσκευές.
+  function clearEntry(iso, sid) {
+    setEntry(iso, sid, { status: null, note: '', replacementId: '', replacementName: '' });
+  }
+
+  function exportData() { return JSON.parse(JSON.stringify(data)); }
+
+  function importData(raw, mode) {
+    const imported = normalize(raw);
+    data = mode === 'replace' ? imported : merge(data, imported);
+    touch();
+    emit('import');
+  }
+
+  return {
+    isOurs,
+    isOpen: () => !!data,
+    backendKind: () => (backend ? backend.kind : null),
+    backendLabel: () => (backend ? backend.label : ''),
+    hasUnsaved: () => dirty || saving,
+    status: () => status,
+    lastError: () => lastError,
+    onChange: fn => changeFns.add(fn),
+    onStatus: fn => statusFns.add(fn),
+    open, adopt, close, flush, retry, checkRemote,
+    students, student, isScheduled, entry, dayList, monthStats, countEntries, replacementName,
+    saveStudent, deleteStudent, setEntry, clearEntry, exportData, importData,
+    _merge: merge, // για δοκιμές
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+/*
+ * Συγχρονισμός με το MEGA σε συσκευές που δεν μπορούν να γράφουν απευθείας σε
+ * αρχείο (iPad, Safari, Firefox). Τα δεδομένα μένουν στη συσκευή και:
+ *
+ *   «Άνοιγμα από MEGA»    – διαλέγετε το imerologio-mathimaton.json (εφαρμογή Αρχεία → MEGA)
+ *                           και συγχωνεύεται ανά εγγραφή με τα δεδομένα της συσκευής.
+ *   «Αποθήκευση στο MEGA» – το ίδιο αρχείο στέλνεται με την κοινοποίηση («Αποθήκευση στα
+ *                           Αρχεία» → MEGA → «Αντικατάσταση»). Ο υπολογιστής βλέπει ότι
+ *                           άλλαξε το αρχείο και το συγχωνεύει μόνος του.
+ *
+ * Η συγχώνευση κρατά τη νεότερη έκδοση κάθε εγγραφής, οπότε δεν χάνονται αλλαγές
+ * όταν έχουν γίνει αλλαγές και στις δύο πλευρές.
+ */
+const MegaSync = (() => {
+  const KEY = 'imerologio.sync';
+  const STALE_MS = 8 * 60 * 60 * 1000; // υπενθύμιση αν δεν έγινε «Άνοιγμα από MEGA» για 8 ώρες
+  const CLOUD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M17.5 19H7.5a5 5 0 1 1 .9-9.92A6 6 0 0 1 20 11.5a3.75 3.75 0 0 1-2.5 7.5z"/></svg>';
+  const fns = new Set();
+  let state = load();
+  let importing = false;
+  let reminded = false;
+
+  function load() {
+    const base = { importedAt: null, exportedAt: null, pending: false };
+    try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return base; }
+  }
+  function save(patch) {
+    state = { ...state, ...patch };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* γεμάτο */ }
+    fns.forEach(fn => { try { fn(state); } catch (e) { console.error(e); } });
+  }
+
+  // Ισχύει μόνο όταν τα δεδομένα είναι στη συσκευή και ο browser δεν γράφει σε αρχεία.
+  const active = () => DB.isOpen() && DB.backendKind() === 'local' && !Storage.supportsFS;
+
+  // Κάθε αλλαγή του χρήστη σημαίνει ότι υπάρχει κάτι να σταλεί στο MEGA.
+  DB.onChange(kind => {
+    if (kind === 'local' && !importing && active() && !state.pending) save({ pending: true });
+  });
+
+  function ago(iso) {
+    if (!iso) return 'ποτέ';
+    const d = new Date(iso);
+    const mins = Math.round((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return 'μόλις τώρα';
+    if (mins < 60) return 'πριν από ' + plural(mins, 'λεπτό', 'λεπτά');
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const day = toISO(d);
+    if (day === todayISO()) return 'σήμερα ' + time;
+    if (day === addDays(todayISO(), -1)) return 'χθες ' + time;
+    return formatShort(day) + ' ' + time;
+  }
+
+  const flushNotes = () => { if (typeof DayView !== 'undefined') DayView.flushPending(); };
+
+  async function readFile(file) {
+    const raw = JSON.parse(await file.text()); // SyntaxError → «κατεστραμμένο αρχείο»
+    if (!DB.isOurs(raw)) throw new Error('NOT_OUR_FILE');
+    return raw;
+  }
+
+  // Έχει η συσκευή κάτι νεότερο από το αρχείο; (π.χ. δεν έγινε «Αντικατάσταση» στο MEGA
+  // την τελευταία φορά, ή υπάρχουν αλλαγές που δεν στάλθηκαν ακόμη)
+  function deviceAhead(local, file) {
+    const newer = (a, b) => !b || (a.updatedAt || '') > (b.updatedAt || '');
+    const fileStudents = new Map((file.students || []).map(s => [s.id, s]));
+    if (local.students.some(s => newer(s, fileStudents.get(s.id)))) return true;
+    const fileDeleted = file.deletedStudents || {};
+    if (Object.entries(local.deletedStudents).some(([id, ts]) => !fileDeleted[id] || ts > fileDeleted[id])) return true;
+    const fileLessons = file.lessons || {};
+    return Object.entries(local.lessons).some(([date, day]) => Object.entries(day || {}).some(([sid, e]) =>
+      e && newer(e, fileLessons[date] && fileLessons[date][sid])));
+  }
+
+  // Επιστρέφει true αν μετά τη συγχώνευση υπάρχουν αλλαγές που πρέπει να σταλούν στο MEGA.
+  function applyImport(raw) {
+    const ahead = deviceAhead(DB.exportData(), raw);
+    importing = true;
+    try { DB.importData(raw, 'merge'); } finally { importing = false; }
+    save({ importedAt: new Date().toISOString(), pending: state.pending || ahead });
+    return state.pending;
+  }
+
+  const importedMessage = toSend => toSend
+    ? 'Τα δεδομένα ενημερώθηκαν από το MEGA. Αυτή η συσκευή έχει και δικές της αλλαγές: πατήστε «Αποθήκευση στο MEGA» όταν τελειώσετε.'
+    : 'Τα δεδομένα ενημερώθηκαν από το MEGA.';
+
+  /* ---------------- Άνοιγμα από MEGA ---------------- */
+
+  async function openFromMega(file) {
+    try {
+      const raw = await readFile(file);
+      flushNotes();
+      const toSend = applyImport(raw);
+      toast(importedMessage(toSend), 'success', toSend ? 7000 : 3200);
+      return true;
+    } catch (e) {
+      toast(errorMessage(e), 'error', 6000);
+      return false;
+    }
+  }
+
+  // Πρώτη φορά σε αυτή τη συσκευή (από την αρχική οθόνη).
+  async function startFromMega(file) {
+    let raw;
+    try { raw = await readFile(file); } catch (e) { toast(errorMessage(e), 'error', 6000); return; }
+    if (!(await App.connect(new Storage.LocalBackend()))) return;
+    const toSend = applyImport(raw);
+    toast(toSend ? importedMessage(true) : 'Τα δεδομένα ήρθαν από το MEGA.', 'success', toSend ? 7000 : 3200);
+    App.go(DB.students().length ? '#/calendar' : '#/settings/students', true);
+  }
+
+  /* ---------------- Αποθήκευση στο MEGA ---------------- */
+
+  function markSaved(message) {
+    save({ exportedAt: new Date().toISOString(), pending: false });
+    toast(message, 'success', 5000);
+  }
+
+  // Πρέπει να καλείται απευθείας από πάτημα κουμπιού (αλλιώς το iPad αρνείται την κοινοποίηση).
+  function saveToMega() {
+    flushNotes();
+    const data = DB.exportData();
+    const json = JSON.stringify(data, null, 1);
+    let file = null;
+    try { file = new File([json], Storage.DEFAULT_NAME, { type: 'application/json' }); } catch { file = null; }
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file] }).then(() => {
+        markSaved('Αποθηκεύτηκε. Το MEGA θα το μεταφέρει στον υπολογιστή.');
+        return true;
+      }, e => {
+        if (!Storage.isAbort(e)) toast('Δεν ήταν δυνατή η αποθήκευση: ' + errorMessage(e), 'error', 6000);
+        return false;
+      });
+    }
+    // Χωρίς κοινοποίηση αρχείων (π.χ. Firefox σε υπολογιστή): απλή λήψη του αρχείου.
+    Storage.downloadJSON(data, Storage.DEFAULT_NAME);
+    markSaved('Το αρχείο κατέβηκε. Μετακινήστε το στον φάκελο του MEGA, στη θέση του παλιού.');
+    return Promise.resolve(true);
+  }
+
+  /* ---------------- Παράθυρο συγχρονισμού ---------------- */
+
+  function openDialog() {
+    return showDialog({
+      title: 'Συγχρονισμός με MEGA',
+      className: 'sync-dialog',
+      content: close => h('div', { class: 'sync' },
+        h('p', { class: 'muted small sync-intro' },
+          'Ξεκινάτε με «Άνοιγμα από MEGA» και τελειώνετε με «Αποθήκευση στο MEGA».'),
+        h('section', { class: 'sync-step' },
+          h('div', { class: 'sync-num', 'aria-hidden': 'true' }, '1'),
+          h('div', { class: 'sync-main' },
+            h('h3', null, 'Άνοιγμα από MEGA'),
+            h('p', { class: 'muted small' }, 'Φέρνει εδώ τις αλλαγές που έγιναν στον υπολογιστή. Διαλέξτε το ',
+              h('b', null, Storage.DEFAULT_NAME), ' από το MEGA.'),
+            h('div', { class: 'sync-meta' }, 'Τελευταία φορά: ' + ago(state.importedAt)),
+            fileButton('Άνοιγμα από MEGA', state.pending ? '' : 'primary', async file => {
+              if (await openFromMega(file)) close(true);
+            }))),
+        h('section', { class: 'sync-step' },
+          h('div', { class: 'sync-num', 'aria-hidden': 'true' }, '2'),
+          h('div', { class: 'sync-main' },
+            h('h3', null, 'Αποθήκευση στο MEGA'),
+            h('p', { class: 'muted small' }, 'Στέλνει στον υπολογιστή τις αλλαγές που κάνατε εδώ.'),
+            h('div', { class: 'sync-meta' + (state.pending ? ' pending' : '') },
+              state.pending ? 'Υπάρχουν αλλαγές που δεν έχουν σταλεί.' : 'Όλες οι αλλαγές έχουν σταλεί.',
+              ' Τελευταία φορά: ' + ago(state.exportedAt)),
+            h('button', {
+              type: 'button', class: 'btn' + (state.pending ? ' primary' : ''),
+              onclick: () => saveToMega().then(ok => { if (ok) close(true); }),
+            }, 'Αποθήκευση στο MEGA'),
+            h('p', { class: 'hint' }, 'Στο παράθυρο που ανοίγει: ', h('b', null, '«Αποθήκευση στα Αρχεία»'),
+              ' → MEGA → ο φάκελος της εφαρμογής → «Αποθήκευση» → ', h('b', null, '«Αντικατάσταση»'), '.')))),
+      buttons: [{ text: 'Κλείσιμο', value: null }],
+    });
+  }
+
+  /* ---------------- Κουμπί στην πάνω μπάρα ---------------- */
+
+  function paint(btn) {
+    const on = active();
+    btn.hidden = !on;
+    if (!on) return;
+    btn.className = 'mega-btn' + (state.pending ? ' pending' : '');
+    btn.title = state.pending
+      ? 'Υπάρχουν αλλαγές που δεν έχουν αποθηκευτεί στο MEGA'
+      : 'Συγχρονισμός με MEGA';
+    const icon = h('span', { class: 'mb-icon' });
+    icon.innerHTML = CLOUD_SVG; // στατικό SVG
+    btn.replaceChildren(...[icon, h('span', { class: 'mb-text' }, 'MEGA'),
+      state.pending ? h('span', { class: 'mb-note' }, 'μη αποθηκευμένες αλλαγές') : null,
+      state.pending ? h('span', { class: 'mb-dot', 'aria-hidden': 'true' }) : null].filter(Boolean));
+  }
+
+  // Μία φορά ανά άνοιγμα της εφαρμογής: θύμισε να έρθουν οι αλλαγές του υπολογιστή.
+  function remind() {
+    if (reminded || !active()) return;
+    reminded = true;
+    const last = state.importedAt ? Date.parse(state.importedAt) : 0;
+    if (Date.now() - last > STALE_MS) {
+      toast('Για να έχετε τις αλλαγές του υπολογιστή: «MEGA» → «Άνοιγμα από MEGA».', 'info', 7000);
+    }
+  }
+
+  return {
+    active, ago, paint, remind, openDialog, openFromMega, startFromMega, saveToMega,
+    state: () => state,
+    onChange: fn => fns.add(fn),
+    _applyImport: applyImport, // για δοκιμές
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+/* Αρχική οθόνη: επιλογή αρχείου δεδομένων */
+const WelcomeView = (() => {
+  function render(root, { resume } = {}) {
+    const pick = picker => async () => {
+      try {
+        await App.connect(await picker());
+      } catch (e) {
+        if (!Storage.isAbort(e)) toast(errorMessage(e), 'error', 6000);
+      }
+    };
+    const useLocal = () => App.connect(new Storage.LocalBackend());
+
+    const fs = Storage.supportsFS;
+    const choice = (title, text, action) => h('div', { class: 'card choice' },
+      h('h2', null, title), h('p', null, text), action);
+    const button = (text, onclick, primary) => h('button', {
+      type: 'button', class: 'btn big' + (primary ? ' primary' : ''), onclick,
+    }, text);
+
+    const cards = fs ? [
+      choice('Νέο αρχείο δεδομένων',
+        'Πρώτη φορά; Επιλέξτε πού θα αποθηκεύεται το αρχείο με τους μαθητές και τα μαθήματα, ' +
+        'π.χ. μέσα στον φάκελο του MEGA για να το έχετε σε όλους τους υπολογιστές.',
+        button('Δημιουργία νέου αρχείου', pick(() => Storage.pickNew()), !resume)),
+      choice('Υπάρχον αρχείο',
+        'Χρησιμοποιείτε ήδη την εφαρμογή σε άλλον υπολογιστή; Ανοίξτε το ίδιο αρχείο από τον φάκελο του MEGA.',
+        button('Άνοιγμα αρχείου', pick(() => Storage.pickExisting()))),
+    ] : [
+      // iPad, Safari, Firefox: τα δεδομένα μένουν στη συσκευή και συγχρονίζονται με τα κουμπιά MEGA.
+      choice('Άνοιγμα από MEGA',
+        'Χρησιμοποιείτε ήδη την εφαρμογή στον υπολογιστή; Διαλέξτε το αρχείο ' + Storage.DEFAULT_NAME +
+        ' από το MEGA, στην εφαρμογή Αρχεία.',
+        fileButton('Επιλογή αρχείου…', 'big primary', file => MegaSync.startFromMega(file))),
+      choice('Χρήση σε αυτή τη συσκευή',
+        'Ξεκινήστε χωρίς αρχείο. Αργότερα μπορείτε να στείλετε τα δεδομένα στο MEGA από το κουμπί «MEGA» πάνω δεξιά.',
+        button('Συνέχεια', useLocal)),
+    ];
+
+    root.append(h('section', { class: 'welcome' },
+      h('div', { class: 'welcome-head' },
+        iconEl('welcome-logo'),
+        h('h1', null, 'Ημερολόγιο Μαθημάτων'),
+        h('p', { class: 'muted' }, 'Καλώς ήρθατε! Επιλέξτε πού θα αποθηκεύονται τα δεδομένα σας.')),
+      resume ? h('div', { class: 'card welcome-resume' },
+        h('div', null,
+          h('div', { class: 'muted small' }, 'Τελευταίο αρχείο'),
+          h('div', { class: 'resume-name' }, resume.label)),
+        h('button', { type: 'button', class: 'btn primary big', onclick: () => App.connect(resume) }, 'Συνέχεια')) : null,
+      !fs ? h('div', { class: 'notice' },
+        'Σε αυτή τη συσκευή η εφαρμογή δεν μπορεί να γράφει απευθείας στο αρχείο του MEGA. Τα δεδομένα ' +
+        'φυλάσσονται εδώ και συγχρονίζονται με δύο κουμπιά: «Άνοιγμα από MEGA» και «Αποθήκευση στο MEGA».') : null,
+      h('div', { class: 'welcome-grid' }, cards),
+      fs ? h('div', { class: 'welcome-foot' },
+        h('button', { type: 'button', class: 'link', onclick: useLocal },
+          'ή χρήση χωρίς αρχείο (τα δεδομένα μένουν μόνο σε αυτόν τον browser)')) : null));
+  }
+
+  return { render };
+})();
+
+</script>
+<script>
+'use strict';
+
+/* Μηνιαία προβολή ημερολογίου */
+const CalendarView = (() => {
+  // Ξαναχωράει τα ονόματα στα κελιά όταν αλλάζει το μέγεθος του παραθύρου.
+  window.addEventListener('resize', debounce(() => {
+    const g = document.querySelector('.cal-grid');
+    if (g) fitAll(g);
+  }, 120));
+
+  function render(root, { y, m }) {
+    const today = todayISO();
+    const go = (yy, mm) => App.go('#/calendar/' + monthKey(yy, mm), true);
+
+    const titleBtn = h('button', {
+      type: 'button', class: 'cal-title', title: 'Επιλογή μήνα',
+      onclick: () => pickMonth(y, m, go),
+    }, `${GR.months[m]} ${y}`, h('span', { class: 'caret', 'aria-hidden': 'true' }, '▾'));
+
+    const g = grid(y, m, today);
+    root.append(h('section', { class: 'calendar' },
+      h('div', { class: 'cal-toolbar' },
+        h('div', { class: 'cal-nav' },
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Προηγούμενος μήνας (←)',
+            'aria-label': 'Προηγούμενος μήνας', onclick: () => go(y, m - 1),
+          }, '‹'),
+          titleBtn,
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Επόμενος μήνας (→)',
+            'aria-label': 'Επόμενος μήνας', onclick: () => go(y, m + 1),
+          }, '›'),
+          h('button', {
+            type: 'button', class: 'btn',
+            onclick: () => { const t = new Date(); go(t.getFullYear(), t.getMonth()); },
+          }, 'Σήμερα')),
+        statsBar(y, m, today)),
+      g));
+    fitAll(g);
+  }
+
+  // Σε κάθε κελί δείχνουμε όσα ονόματα χωράνε· τα υπόλοιπα γίνονται «+N ακόμη».
+  function fitAll(g) {
+    g.querySelectorAll('.cell').forEach(fitCell);
+  }
+  function fitCell(cell) {
+    const box = cell.querySelector('.chips');
+    const more = box.querySelector('.chip.more');
+    const chips = [...box.querySelectorAll('.chip:not(.more)')];
+    chips.forEach(c => { c.hidden = false; });
+    more.hidden = true;
+    const overflowing = () => box.scrollHeight > box.clientHeight + 1;
+    if (!chips.length || !overflowing()) return;
+    more.hidden = false;
+    let hidden = 0;
+    for (let i = chips.length - 1; i >= 0 && overflowing(); i--) {
+      chips[i].hidden = true;
+      hidden++;
+      more.firstChild.textContent = `+${hidden}`;
+    }
+  }
+
+  // «Μαρία Παπαδοπούλου» → «Μαρία Π.» για στενά κελιά
+  function shortName(name) {
+    const words = name.trim().split(/\s+/);
+    const last = words[words.length - 1];
+    return words.length > 1 && /^\p{L}/u.test(last) ? `${words[0]} ${last[0]}.` : name;
+  }
+
+  function statsBar(y, m, today) {
+    const stats = DB.monthStats(y, m, today);
+    return h('div', { class: 'cal-stats', title: 'Σύνολα μήνα' },
+      STATUS_ORDER.map(k => h('span', { class: 'stat ' + STATUSES[k].cls },
+        h('span', { class: 'stat-ic', 'aria-hidden': 'true' }, STATUSES[k].icon),
+        STATUSES[k].label, h('b', null, stats[k]))),
+      h('span', { class: 'stat st-pending', title: 'Περασμένα μαθήματα χωρίς καταχώρηση' },
+        h('span', { class: 'stat-ic', 'aria-hidden': 'true' }, '•'),
+        'Χωρίς καταχώρηση', h('b', null, stats.pending)));
+  }
+
+  function grid(y, m, today) {
+    const g = h('div', { class: 'cal-grid' });
+    for (const wd of WEEK_ORDER) {
+      g.append(h('div', { class: 'cal-dow' + (wd === 0 || wd === 6 ? ' weekend' : '') }, GR.daysShort[wd]));
+    }
+
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7; // κελιά πριν την 1η (από Δευτέρα)
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const weeks = Math.ceil((offset + daysInMonth) / 7);
+
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = new Date(y, m, 1 - offset + i);
+      const iso = toISO(d);
+      const items = DB.dayList(iso);
+      const cls = ['cell'];
+      if (d.getMonth() !== ((m % 12) + 12) % 12) cls.push('other');
+      if (iso === today) cls.push('today');
+      if (d.getDay() === 0 || d.getDay() === 6) cls.push('weekend');
+
+      const label = formatLong(iso) + (items.length ? ', ' + plural(items.length, 'μαθητής', 'μαθητές') : '');
+
+      g.append(h('button', {
+        type: 'button', class: cls.join(' '), 'aria-label': label,
+        onclick: () => App.go('#/day/' + iso),
+      },
+      h('span', { class: 'cell-num' }, d.getDate()),
+      h('span', { class: 'chips' },
+        items.map(it => chip(it, iso, today)),
+        h('span', { class: 'chip more', hidden: true }, h('span', null, '+0'), h('span', { class: 'more-word' }, ' ακόμη')))));
+    }
+    g.style.gridTemplateRows = `auto repeat(${weeks}, minmax(0, 1fr))`;
+    return g;
+  }
+
+  function chip({ student, entry }, iso, today) {
+    const st = entry ? STATUSES[entry.status] : null;
+    const cls = st ? st.cls : 'st-pending' + (iso < today ? ' overdue' : '');
+    let title = `${student.name} — ${st ? st.label : 'χωρίς καταχώρηση'}`;
+    if (entry && entry.status === 'replacement') {
+      const rn = DB.replacementName(entry);
+      if (rn) title += ': ' + rn;
+    }
+    return h('span', { class: 'chip ' + cls, title },
+      h('span', { class: 'chip-ic', 'aria-hidden': 'true' }, st ? st.icon : '○'),
+      h('span', { class: 'chip-nm full' }, student.name),
+      h('span', { class: 'chip-nm short' }, shortName(student.name)));
+  }
+
+  function pickMonth(y, m, go) {
+    const now = new Date();
+    let year = y;
+    showDialog({
+      title: 'Επιλογή μήνα',
+      className: 'month-picker',
+      content: close => {
+        const yearLabel = h('span', { class: 'mp-year' });
+        const months = h('div', { class: 'mp-months' });
+        const paint = () => {
+          yearLabel.textContent = year;
+          months.replaceChildren(...GR.months.map((name, i) => h('button', {
+            type: 'button',
+            class: 'mp-month' + (year === y && i === m ? ' current' : '') +
+              (year === now.getFullYear() && i === now.getMonth() ? ' now' : ''),
+            onclick: () => { close(); go(year, i); },
+          }, name)));
+        };
+        paint();
+        return h('div', null,
+          h('div', { class: 'mp-head' },
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Προηγούμενο έτος', onclick: () => { year--; paint(); } }, '‹'),
+            yearLabel,
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Επόμενο έτος', onclick: () => { year++; paint(); } }, '›')),
+          months);
+      },
+      buttons: [{ text: 'Κλείσιμο', value: null }],
+    });
+  }
+
+  return { render };
+})();
+
+</script>
+<script>
+'use strict';
+
+/*
+ * Προβολή ημέρας: οι μαθητές της ημέρας και η κατάσταση κάθε μαθήματος.
+ * Οι κάρτες εμφανίζονται μόνο για ανάγνωση. Πατώντας σε έναν μαθητή ανοίγει
+ * η επεξεργασία μόνο για εκείνον, μέχρι να πατηθεί «Τέλος».
+ */
+const DayView = (() => {
+  const pendingNotes = new Set(); // σημειώσεις που περιμένουν αποθήκευση (debounce)
+  let editing = null;             // { date, sid } του μαθητή που επεξεργαζόμαστε
+  let focusEditor = false;        // εστίαση στην κάρτα που μόλις άνοιξε
+
+  function flushPending() {
+    pendingNotes.forEach(fn => fn.flush());
+  }
+
+  function isEditing() { return !!editing; }
+
+  // Κλείνει την επεξεργασία χωρίς νέα σχεδίαση (όταν αλλάζει σελίδα/ημέρα).
+  function reset() { editing = null; focusEditor = false; }
+
+  function startEditing(date, sid) {
+    editing = { date, sid };
+    focusEditor = true;
+    App.render();
+  }
+
+  function stopEditing() {
+    if (!editing) return;
+    editing = null;
+    App.render();
+  }
+
+  function render(root, { date }) {
+    flushPending();
+    pendingNotes.clear();
+    if (editing && editing.date !== date) editing = null; // άλλη ημέρα → κλείνει η επεξεργασία
+
+    const d = fromISO(date);
+    const today = todayISO();
+    const items = DB.dayList(date);
+    if (editing && !items.some(it => it.student.id === editing.sid)) editing = null;
+    const goDay = n => App.go('#/day/' + addDays(date, n), true);
+
+    const toolbar = h('div', { class: 'day-toolbar' },
+      h('button', {
+        type: 'button', class: 'btn ghost back', title: 'Επιστροφή στο ημερολόγιο (Esc)',
+        onclick: () => App.go('#/calendar/' + monthKey(d.getFullYear(), d.getMonth())),
+      }, '‹ Ημερολόγιο'),
+      h('div', { class: 'day-nav' },
+        h('button', {
+          type: 'button', class: 'icon-btn', title: 'Προηγούμενη ημέρα (←)',
+          'aria-label': 'Προηγούμενη ημέρα', onclick: () => goDay(-1),
+        }, '‹'),
+        h('div', { class: 'day-title' },
+          h('h1', null, GR.days[d.getDay()]),
+          h('div', { class: 'day-date' },
+            `${d.getDate()} ${GR.monthsGen[d.getMonth()]} ${d.getFullYear()}`,
+            date === today ? h('span', { class: 'badge accent' }, 'Σήμερα') : null)),
+        h('button', {
+          type: 'button', class: 'icon-btn', title: 'Επόμενη ημέρα (→)',
+          'aria-label': 'Επόμενη ημέρα', onclick: () => goDay(1),
+        }, '›')),
+      date !== today
+        ? h('button', { type: 'button', class: 'btn jump', onclick: () => App.go('#/day/' + today, true) }, 'Σήμερα')
+        : h('span', { class: 'jump' }));
+
+    const list = h('div', { class: 'day-list' });
+    if (!items.length) {
+      const noStudents = DB.students().length === 0;
+      list.append(h('div', { class: 'card empty' },
+        iconEl('empty-ic'),
+        h('h2', null, noStudents ? 'Δεν έχετε προσθέσει ακόμη μαθητές' : 'Δεν υπάρχει μάθημα αυτή την ημέρα'),
+        h('p', null, noStudents
+          ? 'Προσθέστε τους μαθητές σας και τις ημέρες που κάνετε μάθημα.'
+          : 'Κανένας μαθητής δεν έχει πρόγραμμα αυτή την ημέρα της εβδομάδας.'),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => App.go('#/settings/students') }, 'Μαθητές')));
+    } else {
+      for (const it of items) {
+        const isOpen = editing && editing.sid === it.student.id;
+        list.append(isOpen ? lessonCard(date, it) : viewCard(date, it));
+      }
+    }
+
+    root.append(h('section', { class: 'day' }, toolbar, items.length ? summaryBar(items) : null, list));
+
+    if (focusEditor) {
+      focusEditor = false;
+      const open = list.querySelector('.lesson-card.open');
+      if (open) {
+        const target = open.querySelector('.act[aria-pressed="true"]') || open.querySelector('.act');
+        if (target) target.focus({ preventScroll: true });
+        open.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  // Σύνοψη της ημέρας πάνω από τη λίστα.
+  function summaryBar(items) {
+    const counts = { taught: 0, not_taught: 0, replacement: 0 };
+    let pending = 0;
+    for (const it of items) {
+      if (it.entry) counts[it.entry.status]++;
+      else pending++;
+    }
+    return h('div', { class: 'day-bar' },
+      h('div', { class: 'day-bar-stats' },
+        h('span', { class: 'day-bar-total' }, plural(items.length, 'μαθητής', 'μαθητές')),
+        STATUS_ORDER.filter(k => counts[k]).map(k => h('span', { class: 'stat ' + STATUSES[k].cls },
+          h('span', { class: 'stat-ic', 'aria-hidden': 'true' }, STATUSES[k].icon), STATUSES[k].label, h('b', null, counts[k]))),
+        pending ? h('span', { class: 'stat st-pending' }, 'Χωρίς καταχώρηση', h('b', null, pending)) : null),
+      h('span', { class: 'day-bar-hint' }, 'Πατήστε σε έναν μαθητή για καταχώρηση'));
+  }
+
+  // Κάρτα μόνο για ανάγνωση· με κλικ ανοίγει η επεξεργασία του μαθητή.
+  function viewCard(date, { student, entry, scheduled }) {
+    const st = entry ? entry.status : null;
+    const info = st ? STATUSES[st] : null;
+    const rn = st === 'replacement' ? DB.replacementName(entry) : '';
+    const open = () => startEditing(date, student.id);
+    return h('article', {
+      class: 'lesson-card view ' + (info ? info.cls : 'st-pending'),
+      role: 'button', tabindex: '0', 'aria-expanded': 'false',
+      'aria-label': `${student.name}: ${info ? info.label : 'χωρίς καταχώρηση'}. Πατήστε για επεξεργασία.`,
+      title: 'Πατήστε για επεξεργασία',
+      onclick: open,
+      onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
+    },
+    h('header', { class: 'lc-head' },
+      h('div', { class: 'lc-who' },
+        h('div', { class: 'lc-name' }, student.name,
+          !scheduled ? h('span', { class: 'badge', title: 'Ο μαθητής δεν έχει πλέον πρόγραμμα αυτή την ημέρα' }, 'Εκτός προγράμματος') : null),
+        student.notes ? h('div', { class: 'lc-sub' }, student.notes) : null),
+      h('div', { class: 'lc-right' },
+        h('span', { class: 'status-pill' }, info ? `${info.icon} ${info.label}` : 'Χωρίς καταχώρηση'),
+        h('span', { class: 'lc-edit-hint', 'aria-hidden': 'true' }, '✎'))),
+    st === 'replacement' ? h('div', { class: 'lc-field' },
+      h('div', { class: 'lc-label' }, 'Μαθητής αναπλήρωσης'),
+      h('div', { class: 'lc-value' }, rn || '—')) : null,
+    entry && entry.note ? h('div', { class: 'lc-field' },
+      h('div', { class: 'lc-label' }, info.noteLabel),
+      h('div', { class: 'lc-value note' }, entry.note)) : null);
+  }
+
+  // Κάρτα επεξεργασίας ενός μαθητή.
+  function lessonCard(date, { student, scheduled }) {
+    const sid = student.id;
+    const card = h('article', { class: 'lesson-card open', dataset: { sid } });
+    const saveNote = debounce(note => DB.setEntry(date, sid, { note }), 500);
+    pendingNotes.add(saveNote);
+
+    function paint() {
+      const e = DB.entry(date, sid);
+      const st = e ? e.status : null;
+      const focus = captureFocus(card);
+      card.className = 'lesson-card open ' + (st ? STATUSES[st].cls : 'st-pending');
+      card.replaceChildren(...[head(e, st), actions(st), st ? details(e, st) : null, foot(st)].filter(Boolean));
+      restoreFocus(card, focus);
+    }
+
+    function head(e, st) {
+      const rn = st === 'replacement' ? DB.replacementName(e) : '';
+      return h('header', { class: 'lc-head' },
+        h('div', { class: 'lc-who' },
+          h('div', { class: 'lc-name' }, student.name,
+            !scheduled ? h('span', { class: 'badge', title: 'Ο μαθητής δεν έχει πλέον πρόγραμμα αυτή την ημέρα' }, 'Εκτός προγράμματος') : null),
+          student.notes ? h('div', { class: 'lc-sub' }, student.notes) : null),
+        h('div', { class: 'lc-state' },
+          st ? `${STATUSES[st].icon} ${STATUSES[st].label}${rn ? ': ' + rn : ''}` : 'Χωρίς καταχώρηση'));
+    }
+
+    function actions(st) {
+      return h('div', { class: 'lc-actions', role: 'group', 'aria-label': 'Κατάσταση μαθήματος' },
+        STATUS_ORDER.map(k => h('button', {
+          type: 'button', class: 'act act-' + k, 'aria-pressed': String(st === k),
+          dataset: { fk: `act-${sid}-${k}` },
+          onclick: () => setStatus(k, st),
+        }, h('span', { class: 'act-ic', 'aria-hidden': 'true' }, STATUSES[k].icon), STATUSES[k].label)));
+    }
+
+    function setStatus(k, current) {
+      if (k === current) return;
+      saveNote.flush();
+      const patch = { status: k };
+      if (k !== 'replacement') { patch.replacementId = ''; patch.replacementName = ''; }
+      DB.setEntry(date, sid, patch);
+      paint();
+    }
+
+    function details(e, st) {
+      const info = STATUSES[st];
+      const parts = [];
+
+      if (st === 'replacement') {
+        const others = DB.students().filter(s => s.id !== sid);
+        const options = [h('option', { value: '' }, '— Επιλέξτε μαθητή —'), ...others.map(s => h('option', { value: s.id }, s.name))];
+        if (e.replacementId && !others.some(s => s.id === e.replacementId)) {
+          options.push(h('option', { value: e.replacementId }, `${e.replacementName || '—'} (διαγραμμένος)`));
+        }
+        const sel = h('select', {
+          class: 'input', dataset: { fk: 'rep-' + sid }, value: e.replacementId || '',
+          onchange: () => {
+            const r = DB.student(sel.value);
+            DB.setEntry(date, sid, { replacementId: sel.value, replacementName: r ? r.name : '' });
+            paint();
+          },
+        }, options);
+        parts.push(field('Μαθητής που έκανε το μάθημα στη θέση του', sel));
+      }
+
+      const note = h('textarea', {
+        class: 'input', rows: '3', placeholder: info.notePh, dataset: { fk: 'note-' + sid },
+        value: e.note || '',
+        oninput: () => saveNote(note.value),
+        onblur: () => saveNote.flush(),
+      });
+      parts.push(field(info.noteLabel, note));
+
+      return h('div', { class: 'lc-details' }, parts);
+    }
+
+    function foot(st) {
+      return h('div', { class: 'lc-foot' },
+        st ? h('button', { type: 'button', class: 'btn ghost small', onclick: clear }, 'Αναίρεση καταχώρησης') : null,
+        h('button', {
+          type: 'button', class: 'btn primary small', title: 'Κλείσιμο επεξεργασίας (Esc)',
+          onclick: () => { saveNote.flush(); stopEditing(); },
+        }, '✓ Τέλος'));
+    }
+
+    async function clear() {
+      saveNote.flush();
+      const e = DB.entry(date, sid);
+      if (e && e.note) {
+        const ok = await confirmDialog('Αναίρεση καταχώρησης',
+          `Να αναιρεθεί η καταχώρηση για «${student.name}»; Η σημείωση θα διαγραφεί.`,
+          { okText: 'Ναι, αναίρεση', danger: true });
+        if (!ok) return;
+      }
+      DB.clearEntry(date, sid);
+      paint();
+    }
+
+    paint();
+    return card;
+  }
+
+  return { render, flushPending, isEditing, stopEditing, reset };
+})();
+
+</script>
+<script>
+'use strict';
+
+/* Μαθητές (ενότητα των Ρυθμίσεων): προσθήκη / επεξεργασία / διαγραφή, ημέρες μαθήματος, εβδομαδιαίο πρόγραμμα */
+const StudentsView = (() => {
+  function render(root) {
+    const all = DB.students();
+    const today = todayISO();
+
+    const head = h('div', { class: 'page-head' },
+      h('div', null,
+        h('h2', { class: 'section-title' }, 'Μαθητές'),
+        all.length ? h('div', { class: 'muted' }, plural(all.length, 'μαθητής', 'μαθητές')) : null),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => editStudent(null) }, '+ Νέος μαθητής'));
+
+    const body = [];
+    if (!all.length) {
+      body.push(h('div', { class: 'card empty' },
+        iconEl('empty-ic'),
+        h('h2', null, 'Δεν έχετε προσθέσει ακόμη μαθητές'),
+        h('p', null, 'Προσθέστε τους μαθητές σας και τις ημέρες της εβδομάδας που κάνετε μάθημα με τον καθένα. ' +
+          'Θα εμφανίζονται αυτόματα στις αντίστοιχες ημέρες του ημερολογίου.'),
+        h('button', { type: 'button', class: 'btn primary big', onclick: () => editStudent(null) }, '+ Προσθήκη μαθητή')));
+    } else {
+      const list = h('div', { class: 'card student-list' }, all.map(s => row(s, today)));
+      if (all.length > 8) {
+        const search = h('input', {
+          type: 'search', class: 'input search', placeholder: 'Αναζήτηση μαθητή…', dataset: { fk: 'student-search' },
+          oninput: () => {
+            const q = fold(search.value.trim());
+            list.querySelectorAll('.student-row').forEach(r => { r.hidden = !!q && !r.dataset.q.includes(q); });
+          },
+        });
+        body.push(search);
+      }
+      body.push(list, weekly(all, today));
+    }
+
+    root.append(h('section', { class: 'students' }, head, body));
+  }
+
+  function period(s) {
+    if (s.startDate && s.endDate) return `${formatShort(s.startDate)} – ${formatShort(s.endDate)}`;
+    if (s.startDate) return 'Από ' + formatShort(s.startDate);
+    if (s.endDate) return 'Έως ' + formatShort(s.endDate);
+    return '';
+  }
+
+  function row(s, today) {
+    const ended = s.endDate && s.endDate < today;
+    const upcoming = s.startDate && s.startDate > today;
+    const meta = [period(s), s.notes].filter(Boolean).join(' · ');
+    return h('div', { class: 'student-row' + (ended ? ' ended' : ''), dataset: { q: fold(s.name) } },
+      h('div', { class: 'sr-main' },
+        h('div', { class: 'sr-name' }, s.name,
+          ended ? h('span', { class: 'badge' }, 'Ολοκληρώθηκε') : null,
+          upcoming ? h('span', { class: 'badge accent' }, 'Ξεκινά ' + formatShort(s.startDate)) : null),
+        meta ? h('div', { class: 'sr-meta', title: meta }, meta) : null),
+      h('div', { class: 'sr-days', 'aria-label': 'Ημέρες: ' + WEEK_ORDER.filter(d => s.days.includes(d)).map(d => GR.days[d]).join(', ') },
+        WEEK_ORDER.map(wd => h('span', { class: 'day-pill' + (s.days.includes(wd) ? ' on' : ''), 'aria-hidden': 'true' }, GR.daysShort[wd]))),
+      h('div', { class: 'sr-actions' },
+        h('button', { type: 'button', class: 'btn small', onclick: () => editStudent(s) }, 'Επεξεργασία'),
+        h('button', { type: 'button', class: 'btn small ghost danger-text', onclick: () => removeStudent(s) }, 'Διαγραφή')));
+  }
+
+  function weekly(all, today) {
+    const active = all.filter(s => !(s.endDate && s.endDate < today));
+    return h('div', { class: 'card weekly' },
+      h('h2', null, 'Εβδομαδιαίο πρόγραμμα'),
+      h('div', { class: 'weekly-grid' }, WEEK_ORDER.map(wd => {
+        const list = active.filter(s => s.days.includes(wd));
+        return h('div', { class: 'wk-col' + (list.length ? '' : ' empty') },
+          h('div', { class: 'wk-day' }, GR.days[wd], list.length ? h('span', { class: 'wk-count' }, list.length) : null),
+          list.length
+            ? h('ul', null, list.map(s => h('li', { title: s.name }, s.name)))
+            : h('div', { class: 'muted small' }, '—'));
+      })));
+  }
+
+  function editStudent(existing) {
+    const days = new Set(existing ? existing.days : []);
+    const name = h('input', {
+      type: 'text', class: 'input', value: existing ? existing.name : '',
+      placeholder: 'π.χ. Μαρία Παπαδοπούλου', autocomplete: 'off', maxlength: '80',
+    });
+    const dayButtons = WEEK_ORDER.map(wd => {
+      const b = h('button', {
+        type: 'button', class: 'day-toggle', 'aria-pressed': String(days.has(wd)), title: GR.days[wd],
+        onclick: () => {
+          if (days.has(wd)) days.delete(wd); else days.add(wd);
+          b.setAttribute('aria-pressed', String(days.has(wd)));
+        },
+      }, GR.daysShort[wd]);
+      return b;
+    });
+    const start = h('input', { type: 'date', class: 'input', value: existing ? existing.startDate || '' : todayISO() });
+    const end = h('input', { type: 'date', class: 'input', value: existing ? existing.endDate || '' : '' });
+    const notes = h('input', {
+      type: 'text', class: 'input', value: existing ? existing.notes || '' : '',
+      placeholder: 'π.χ. τάξη, τηλέφωνο γονέα', maxlength: '200',
+    });
+    const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
+
+    const save = close => {
+      const fail = msg => { error.textContent = msg; error.hidden = false; };
+      if (!name.value.trim()) { name.focus(); return fail('Συμπληρώστε το ονοματεπώνυμο.'); }
+      if (!days.size) return fail('Επιλέξτε τουλάχιστον μία ημέρα μαθήματος.');
+      if (start.value && end.value && end.value < start.value) return fail('Η λήξη δεν μπορεί να είναι πριν από την έναρξη.');
+      const s = DB.saveStudent({
+        id: existing ? existing.id : null,
+        name: name.value, days: [...days], startDate: start.value, endDate: end.value, notes: notes.value,
+      });
+      close(s);
+    };
+
+    let closeRef = null;
+    name.addEventListener('keydown', e => { if (e.key === 'Enter' && closeRef) { e.preventDefault(); save(closeRef); } });
+
+    return showDialog({
+      title: existing ? 'Επεξεργασία μαθητή' : 'Νέος μαθητής',
+      initialFocus: name,
+      content: close => {
+        closeRef = close;
+        return h('div', { class: 'form' },
+          field('Ονοματεπώνυμο', name),
+          h('div', { class: 'field' },
+            h('span', { class: 'field-label' }, 'Ημέρες μαθήματος'),
+            h('div', { class: 'day-toggles', role: 'group', 'aria-label': 'Ημέρες μαθήματος' }, dayButtons)),
+          h('div', { class: 'field-row' },
+            field('Έναρξη μαθημάτων', start, 'Εμφανίζεται στο ημερολόγιο από αυτή την ημέρα.'),
+            field('Λήξη (προαιρετικό)', end, 'Μετά από αυτή την ημέρα δεν εμφανίζεται.')),
+          field('Σημειώσεις (προαιρετικό)', notes),
+          error);
+      },
+      buttons: [
+        { text: 'Ακύρωση', value: null },
+        { text: 'Αποθήκευση', cls: 'primary', onClick: save },
+      ],
+    }).then(saved => {
+      if (!saved) return;
+      toast(existing ? 'Οι αλλαγές αποθηκεύτηκαν.' : `Προστέθηκε: ${saved.name}`, 'success');
+      App.render();
+    });
+  }
+
+  async function removeStudent(s) {
+    const n = DB.countEntries(s.id);
+    const ok = await confirmDialog('Διαγραφή μαθητή', h('div', null,
+      h('p', null, 'Να διαγραφεί οριστικά η εγγραφή ', h('b', null, `«${s.name}»`), ';'),
+      n ? h('p', null, `Θα διαγραφούν επίσης ${plural(n, 'καταχώρηση μαθήματος', 'καταχωρήσεις μαθημάτων')}.`) : null,
+      h('p', { class: 'muted' }, 'Αν ο μαθητής σταμάτησε τα μαθήματα, μπορείτε αντί για διαγραφή να ορίσετε ' +
+        'ημερομηνία λήξης, ώστε να μείνει το ιστορικό.')),
+    { okText: 'Διαγραφή', danger: true });
+    if (!ok) return;
+    DB.deleteStudent(s.id);
+    toast('Η εγγραφή διαγράφηκε.', 'success');
+    App.render();
+  }
+
+  return { render, editStudent };
+})();
+
+</script>
+<script>
+'use strict';
+
+/*
+ * Ρυθμίσεις, σε ενότητες:
+ *   #/settings/students – μαθητές (προσθήκη / επεξεργασία / διαγραφή)
+ *   #/settings/file     – θέση αποθήκευσης του αρχείου δεδομένων
+ *   #/settings/backup   – αντίγραφα ασφαλείας
+ *   #/settings/help     – οδηγίες MEGA
+ */
+const SettingsView = (() => {
+  const TABS = [
+    { id: 'students', label: 'Μαθητές' },
+    { id: 'file', label: 'Αρχείο δεδομένων' },
+    { id: 'backup', label: 'Αντίγραφα ασφαλείας' },
+    { id: 'help', label: 'Οδηγίες' },
+  ];
+  const SECTIONS = { students: c => StudentsView.render(c), file: fileSection, backup: backupSection, help: helpSection };
+
+  function render(root, { tab }) {
+    const current = SECTIONS[tab] ? tab : 'students';
+    const nav = h('nav', { class: 'settings-nav', 'aria-label': 'Ενότητες ρυθμίσεων' },
+      TABS.map(t => h('a', {
+        href: '#/settings/' + t.id,
+        class: t.id === current ? 'active' : null,
+        'aria-current': t.id === current ? 'page' : null,
+      }, t.label, t.id === 'students' ? h('span', { class: 'nav-count' }, DB.students().length) : null)));
+
+    const content = h('div', { class: 'settings-content' });
+    root.append(h('section', { class: 'page settings' },
+      h('div', { class: 'page-head' }, h('h1', null, 'Ρυθμίσεις')),
+      h('div', { class: 'settings-layout' }, nav, content)));
+    SECTIONS[current](content);
+  }
+
+  /* ---------------- Αρχείο δεδομένων ---------------- */
+
+  function actionRow(title, text, button) {
+    return h('div', { class: 'action-row' },
+      h('div', { class: 'action-text' }, h('div', { class: 'action-title' }, title), h('div', { class: 'muted small' }, text)),
+      button);
+  }
+
+  // iPad κ.λπ.: τα δεδομένα είναι στη συσκευή και συγχρονίζονται με τα κουμπιά MEGA.
+  function megaSection(root) {
+    const st = MegaSync.state();
+    root.append(h('div', { class: 'card' },
+      h('h2', null, 'Πού αποθηκεύονται τα δεδομένα'),
+      h('div', { class: 'file-current' },
+        iconEl('file-ic'),
+        h('div', null,
+          h('div', { class: 'muted small' }, 'Σε αυτή τη συσκευή'),
+          h('div', { class: 'file-name' }, 'Συγχρονισμός με MEGA'))),
+      h('p', { class: 'muted small' },
+        'Αυτή η συσκευή δεν μπορεί να γράφει απευθείας στο αρχείο του MEGA (αυτό γίνεται μόνο σε υπολογιστή με ' +
+        'Google Chrome ή Microsoft Edge). Οι αλλαγές μεταφέρονται με τα δύο κουμπιά παρακάτω: ξεκινάτε με ' +
+        '«Άνοιγμα από MEGA» και τελειώνετε με «Αποθήκευση στο MEGA».')),
+
+    h('div', { class: 'card actions-card' },
+      actionRow('Άνοιγμα από MEGA',
+        'Φέρνει εδώ τις αλλαγές του υπολογιστή: διαλέξτε το ' + Storage.DEFAULT_NAME + ' από το MEGA. ' +
+        'Τελευταία φορά: ' + MegaSync.ago(st.importedAt) + '.',
+        fileButton('Άνοιγμα από MEGA…', st.pending ? '' : 'primary', file => MegaSync.openFromMega(file))),
+      actionRow('Αποθήκευση στο MEGA',
+        h('span', null,
+          st.pending ? h('b', { class: 'pending-text' }, 'Υπάρχουν αλλαγές που δεν έχουν σταλεί. ') : 'Όλες οι αλλαγές έχουν σταλεί. ',
+          'Τελευταία φορά: ' + MegaSync.ago(st.exportedAt) + '. Στο παράθυρο που ανοίγει: «Αποθήκευση στα Αρχεία» → ' +
+          'MEGA → ο φάκελος της εφαρμογής → «Αποθήκευση» → «Αντικατάσταση».'),
+        h('button', { type: 'button', class: 'btn' + (st.pending ? ' primary' : ''), onclick: () => MegaSync.saveToMega() },
+          'Αποθήκευση στο MEGA')),
+      actionRow('Αποσύνδεση',
+        'Επιστροφή στην αρχική οθόνη. Τα δεδομένα παραμένουν σε αυτή τη συσκευή.',
+        h('button', { type: 'button', class: 'btn ghost', onclick: disconnect }, 'Αποσύνδεση'))));
+  }
+
+  function fileSection(root) {
+    if (MegaSync.active()) return megaSection(root);
+    const kind = DB.backendKind();
+    const fs = Storage.supportsFS;
+    const needChrome = 'Διαθέσιμο μόνο σε Google Chrome ή Microsoft Edge σε υπολογιστή';
+
+    root.append(h('div', { class: 'card' },
+      h('h2', null, 'Πού αποθηκεύονται τα δεδομένα'),
+      h('div', { class: 'file-current' + (kind === 'file' ? '' : ' local') },
+        iconEl('file-ic'),
+        h('div', null,
+          h('div', { class: 'muted small' }, kind === 'file' ? 'Αρχείο δεδομένων' : 'Χωρίς αρχείο'),
+          h('div', { class: 'file-name' }, kind === 'file' ? DB.backendLabel() : 'Μόνο σε αυτόν τον browser'))),
+      h('p', { class: 'muted small' }, kind === 'file'
+        ? 'Κάθε αλλαγή αποθηκεύεται αμέσως σε αυτό το αρχείο. Για λόγους ασφαλείας ο browser δείχνει μόνο το όνομα του αρχείου, όχι τον φάκελο.'
+        : 'Τα δεδομένα δεν είναι σε αρχείο, άρα δεν συγχρονίζονται με το MEGA ούτε με άλλους υπολογιστές.'),
+      !fs ? h('div', { class: 'notice' },
+        'Αυτός ο browser δεν επιτρέπει επιλογή αρχείου. Ανοίξτε την εφαρμογή με Google Chrome ή Microsoft Edge σε ' +
+        'υπολογιστή για να αποθηκεύετε σε αρχείο της επιλογής σας (π.χ. μέσα στον φάκελο του MEGA).') : null),
+
+    h('div', { class: 'card actions-card' },
+      actionRow(kind === 'file' ? 'Αλλαγή θέσης αποθήκευσης' : 'Αποθήκευση σε αρχείο',
+        'Επιλέξτε φάκελο και όνομα αρχείου (π.χ. μέσα στον φάκελο του MEGA). Τα τρέχοντα δεδομένα αντιγράφονται εκεί ' +
+        'και η εφαρμογή συνεχίζει με το νέο αρχείο.',
+        h('button', { type: 'button', class: 'btn primary', disabled: !fs, title: fs ? null : needChrome, onclick: moveToNewFile },
+          'Επιλογή θέσης…')),
+      actionRow('Άνοιγμα υπάρχοντος αρχείου',
+        'Χρησιμοποιήστε ένα αρχείο που υπάρχει ήδη, π.χ. αυτό που δημιουργήσατε σε άλλον υπολογιστή.',
+        h('button', { type: 'button', class: 'btn', disabled: !fs, title: fs ? null : needChrome, onclick: openOther },
+          'Άνοιγμα αρχείου…')),
+      actionRow('Αποσύνδεση',
+        kind === 'file'
+          ? 'Επιστροφή στην αρχική οθόνη. Τα δεδομένα παραμένουν στο αρχείο.'
+          : 'Επιστροφή στην αρχική οθόνη. Τα δεδομένα παραμένουν σε αυτόν τον browser.',
+        h('button', { type: 'button', class: 'btn ghost', onclick: disconnect }, 'Αποσύνδεση'))));
+  }
+
+  /* ---------------- Αντίγραφα ασφαλείας ---------------- */
+
+  function backupSection(root) {
+    root.append(h('div', { class: 'card actions-card' },
+      h('h2', null, 'Αντίγραφα ασφαλείας'),
+      actionRow('Λήψη αντιγράφου',
+        'Κατεβάζει ένα αρχείο .json με όλους τους μαθητές και τα μαθήματα.',
+        h('button', { type: 'button', class: 'btn', onclick: exportBackup }, 'Λήψη αντιγράφου')),
+      actionRow('Εισαγωγή από αντίγραφο',
+        'Επαναφορά ή συγχώνευση δεδομένων από αρχείο αντιγράφου.',
+        fileButton('Εισαγωγή…', '', importBackup))));
+  }
+
+  /* ---------------- Οδηγίες ---------------- */
+
+  function ipadCard() {
+    const here = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+      ? location.origin + location.pathname : '';
+    const url = WEB_URL || here;
+    return h('div', { class: 'card' },
+      h('h2', null, 'Χρήση σε iPad'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'Στο iPad ανοίξτε με το Safari ',
+          url ? ['τη διεύθυνση ', h('b', { class: 'url' }, url)] : 'τη διεύθυνση της εφαρμογής', '.'),
+        h('li', null, 'Πατήστε το κουμπί κοινοποίησης και ', h('b', null, '«Προσθήκη στην οθόνη Αφετηρίας»'),
+          '. Από εκεί και πέρα ανοίγετε την εφαρμογή από αυτό το εικονίδιο. Λειτουργεί και χωρίς internet.'),
+        h('li', null, 'Την πρώτη φορά επιλέξτε ', h('b', null, '«Άνοιγμα από MEGA»'), ' και διαλέξτε το ',
+          h('b', null, Storage.DEFAULT_NAME), ' από την εφαρμογή Αρχεία → MEGA.'),
+        h('li', null, 'Όταν ξεκινάτε: ', h('b', null, '«MEGA» → «Άνοιγμα από MEGA»'),
+          ', για να έρθουν οι αλλαγές του υπολογιστή.'),
+        h('li', null, 'Όταν τελειώνετε: ', h('b', null, '«MEGA» → «Αποθήκευση στο MEGA»'), ' → «Αποθήκευση στα Αρχεία» → ' +
+          'MEGA → ο φάκελος της εφαρμογής → «Αποθήκευση» → ', h('b', null, '«Αντικατάσταση»'), '.')),
+      h('p', { class: 'muted small' },
+        'Η εφαρμογή MEGA πρέπει να είναι εγκατεστημένη και συνδεδεμένη στο iPad. Αν το MEGA δεν φαίνεται στα Αρχεία: ' +
+        'Αρχεία → Περιήγηση → ⋯ → Επεξεργασία → ενεργοποιήστε το MEGA. Ο υπολογιστής βλέπει τις αλλαγές του iPad ' +
+        'μόλις τις κατεβάσει το MEGA, και τις συγχωνεύει με τις δικές του.'));
+  }
+
+  function helpSection(root) {
+    if (!Storage.supportsFS) root.append(ipadCard()); // σε iPad πρώτα οι οδηγίες για iPad
+    root.append(h('div', { class: 'card' },
+      h('h2', null, 'Χρήση σε πολλούς υπολογιστές με MEGA'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'Στον πρώτο υπολογιστή επιλέξτε ', h('b', null, '«Δημιουργία νέου αρχείου»'),
+          ' (ή «Επιλογή θέσης…» στο «Αρχείο δεδομένων») και αποθηκεύστε το μέσα στον φάκελο του MEGA.'),
+        h('li', null, 'Στους άλλους υπολογιστές, αφού συγχρονιστεί το MEGA, επιλέξτε ', h('b', null, '«Άνοιγμα αρχείου»'),
+          ' και διαλέξτε το ίδιο αρχείο από τον φάκελο του MEGA.'),
+        h('li', null, 'Κάθε αλλαγή αποθηκεύεται αμέσως και το MEGA τη μεταφέρει στους άλλους υπολογιστές. Αν η εφαρμογή ' +
+          'είναι ανοιχτή και αλλού, ενημερώνεται μόνη της μέσα σε λίγα δευτερόλεπτα.'),
+        h('li', null, 'Βάλτε και τα αρχεία της εφαρμογής (', h('b', null, 'imerologio.html'), ', ',
+          h('b', null, 'Δημιουργία συντόμευσης.cmd'), ', ', h('b', null, 'imerologio.ico'),
+          ') μαζί στον φάκελο του MEGA, ώστε να ανοίγετε την εφαρμογή από παντού με Google Chrome ή Microsoft Edge.'))),
+    h('div', { class: 'card' },
+      h('h2', null, 'Συντόμευση στην επιφάνεια εργασίας'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'Ανοίξτε τον φάκελο όπου βρίσκεται το ', h('b', null, 'imerologio.html'),
+          ' και κάντε διπλό κλικ στο ', h('b', null, '«Δημιουργία συντόμευσης.cmd»'), '.'),
+        h('li', null, 'Στην επιφάνεια εργασίας εμφανίζεται το εικονίδιο ', h('b', null, '«Ημερολόγιο Μαθημάτων»'),
+          '. Ανοίγει την εφαρμογή σε δικό της παράθυρο, με Google Chrome ή Microsoft Edge.'),
+        h('li', null, 'Χρειάζεται μία φορά σε κάθε υπολογιστή. Αν μετακινήσετε τον φάκελο, κάντε το ξανά.')),
+      h('p', { class: 'muted small' },
+        'Αν τα Windows δείξουν μήνυμα προστασίας, πατήστε «Περισσότερες πληροφορίες» και μετά «Εκτέλεση οπωσδήποτε».')),
+    ...(Storage.supportsFS ? [ipadCard()] : []),
+    h('div', { class: 'card' },
+      h('h2', null, 'Συντομεύσεις πληκτρολογίου'),
+      h('ul', { class: 'steps' },
+        h('li', null, h('b', null, '← →'), ' προηγούμενος / επόμενος μήνας ή ημέρα'),
+        h('li', null, h('b', null, 'Esc'), ' κλείνει την επεξεργασία μαθητή ή επιστρέφει στο ημερολόγιο'))));
+  }
+
+  async function moveToNewFile() {
+    try {
+      const b = await Storage.pickNew();
+      if (!(await App.ensurePermission(b))) return;
+      if ((await b.size()) > 0) {
+        const ok = await confirmDialog('Αντικατάσταση αρχείου',
+          'Το αρχείο που επιλέξατε έχει ήδη περιεχόμενο. Να αντικατασταθεί με τα τρέχοντα δεδομένα;',
+          { okText: 'Αντικατάσταση', danger: true });
+        if (!ok) return;
+      }
+      await DB.adopt(b);
+      await Storage.remember(b);
+      toast('Τα δεδομένα αποθηκεύτηκαν στο ' + b.label, 'success');
+      App.render();
+    } catch (e) {
+      if (!Storage.isAbort(e)) toast(errorMessage(e), 'error', 6000);
+    }
+  }
+
+  async function openOther() {
+    try {
+      const b = await Storage.pickExisting();
+      if (await App.connect(b)) toast('Άνοιξε το αρχείο ' + b.label, 'success');
+    } catch (e) {
+      if (!Storage.isAbort(e)) toast(errorMessage(e), 'error', 6000);
+    }
+  }
+
+  async function disconnect() {
+    const ok = await confirmDialog('Αποσύνδεση',
+      DB.backendKind() === 'file'
+        ? 'Η εφαρμογή θα αποσυνδεθεί από το αρχείο. Τα δεδομένα παραμένουν στο αρχείο και μπορείτε να το ανοίξετε ξανά.'
+        : 'Η εφαρμογή θα επιστρέψει στην αρχική οθόνη. Τα δεδομένα παραμένουν αποθηκευμένα σε αυτόν τον browser.',
+      { okText: 'Αποσύνδεση' });
+    if (!ok) return;
+    await App.disconnect();
+  }
+
+  function exportBackup() {
+    Storage.downloadJSON(DB.exportData(), `imerologio-antigrafo-${todayISO()}.json`);
+  }
+
+  async function importBackup(file) {
+    let raw;
+    try {
+      raw = JSON.parse(await file.text());
+    } catch {
+      toast('Το αρχείο δεν μπορεί να διαβαστεί.', 'error');
+      return;
+    }
+    if (!DB.isOurs(raw)) {
+      toast('Το αρχείο δεν είναι αντίγραφο του Ημερολογίου Μαθημάτων.', 'error');
+      return;
+    }
+    const mode = await showDialog({
+      title: 'Εισαγωγή από αντίγραφο',
+      content: h('div', null,
+        h('p', null, 'Πώς να γίνει η εισαγωγή;'),
+        h('ul', { class: 'steps' },
+          h('li', null, h('b', null, 'Συγχώνευση: '), 'κρατά τα τρέχοντα δεδομένα και προσθέτει ό,τι λείπει ή είναι νεότερο στο αντίγραφο.'),
+          h('li', null, h('b', null, 'Αντικατάσταση: '), 'τα τρέχοντα δεδομένα αντικαθίστανται πλήρως από το αντίγραφο.'))),
+      buttons: [
+        { text: 'Ακύρωση', value: null },
+        { text: 'Αντικατάσταση', cls: 'danger', value: 'replace' },
+        { text: 'Συγχώνευση', cls: 'primary', value: 'merge' },
+      ],
+    });
+    if (!mode) return;
+    DB.importData(raw, mode);
+    toast('Η εισαγωγή ολοκληρώθηκε.', 'success');
+  }
+
+  return { render };
+})();
+
+</script>
+<script>
+'use strict';
+
+/* Κεντρικός έλεγχος: πλοήγηση, σύνδεση με αρχείο, ένδειξη αποθήκευσης */
+const App = (() => {
+  const VIEWS = { calendar: CalendarView, day: DayView, settings: SettingsView };
+  const viewEl = document.getElementById('view');
+  const topbar = document.getElementById('topbar');
+  const statusBtn = document.getElementById('save-status');
+  const megaBtn = document.getElementById('mega-sync');
+
+  let route = null;
+  let resumeCandidate = null;
+  let pollTimer = null;
+  let deferredRender = false;
+  let renderedToday = todayISO();
+
+  /* ---- πλοήγηση (#/calendar/2026-12, #/day/2026-12-07, #/settings/students|file|backup|help) ---- */
+
+  function parseHash() {
+    const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+    if (name === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(arg || '')) return { name: 'day', date: arg };
+    if (name === 'settings') return { name, tab: arg || 'students' };
+    if (name === 'students') return { name: 'settings', tab: 'students' }; // παλιός σύνδεσμος
+    const mm = /^(\d{4})-(\d{2})$/.exec(arg || '');
+    if (name === 'calendar' && mm && +mm[2] >= 1 && +mm[2] <= 12) return { name: 'calendar', y: +mm[1], m: +mm[2] - 1 };
+    const t = new Date();
+    return { name: 'calendar', y: t.getFullYear(), m: t.getMonth() };
+  }
+
+  function go(hash, replace = false) {
+    if (replace) {
+      history.replaceState(null, '', hash);
+      render();
+    } else if (location.hash === hash) {
+      render();
+    } else {
+      location.hash = hash; // → hashchange → render
+    }
+  }
+
+  const sameRoute = (a, b) => !!a && !!b && a.name === b.name && a.date === b.date &&
+    a.y === b.y && a.m === b.m && a.tab === b.tab;
+
+  function render() {
+    deferredRender = false;
+    renderedToday = todayISO();
+    if (!DB.isOpen()) {
+      route = null;
+      topbar.hidden = true;
+      viewEl.className = 'view view-welcome';
+      viewEl.replaceChildren();
+      WelcomeView.render(viewEl, { resume: resumeCandidate });
+      return;
+    }
+    topbar.hidden = false;
+    paintSync();
+    const next = parseHash();
+    const same = sameRoute(route, next);
+    const scroll = window.scrollY;
+    const focus = same ? captureFocus(viewEl) : null;
+    if (!same) DayView.reset();
+    route = next;
+
+    // Το «Ημερολόγιο» στην μπάρα θυμάται τον μήνα που βλέπαμε.
+    const calLink = topbar.querySelector('[data-tab="calendar"]');
+    if (route.name === 'calendar') calLink.href = '#/calendar/' + monthKey(route.y, route.m);
+    if (route.name === 'day') calLink.href = '#/calendar/' + route.date.slice(0, 7);
+    topbar.querySelectorAll('[data-tab]').forEach(a => {
+      const active = a.dataset.tab === (route.name === 'day' ? 'calendar' : route.name);
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+
+    viewEl.className = 'view view-' + route.name;
+    viewEl.replaceChildren();
+    VIEWS[route.name].render(viewEl, route);
+    if (same) {
+      window.scrollTo(0, scroll);
+      restoreFocus(viewEl, focus);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  /* ---------------- σύνδεση με αρχείο ---------------- */
+
+  // Άδεια εγγραφής στο αρχείο. Αν ο browser θέλει νέο κλικ (π.χ. αφού έκλεισε το
+  // παράθυρο επιλογής αρχείου), ζητάμε από τον χρήστη να πατήσει «Συνέχεια».
+  async function ensurePermission(backend) {
+    try {
+      return await backend.permission(true);
+    } catch (e) {
+      if (e.name !== 'SecurityError' && e.name !== 'NotAllowedError') throw e;
+    }
+    return showDialog({
+      title: 'Άδεια επεξεργασίας αρχείου',
+      content: h('p', null, 'Για να αποθηκεύονται οι αλλαγές σας, επιτρέψτε στην εφαρμογή να επεξεργάζεται το αρχείο ',
+        h('b', null, backend.label), '.'),
+      buttons: [
+        { text: 'Ακύρωση', value: false },
+        {
+          text: 'Συνέχεια', cls: 'primary',
+          onClick: async close => {
+            try { close(await backend.permission(true)); } catch { close(false); }
+          },
+        },
+      ],
+    }).then(Boolean);
+  }
+
+  async function connect(backend) {
+    try {
+      if (!(await ensurePermission(backend))) {
+        toast('Δεν δόθηκε άδεια πρόσβασης στο αρχείο.', 'error');
+        return false;
+      }
+      await DB.open(backend);
+      await Storage.remember(backend);
+      // Δεδομένα μόνο στη συσκευή: ζητάμε από τον browser να μην τα σβήσει ποτέ μόνος του.
+      if (backend.kind === 'local' && navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+      resumeCandidate = null;
+      startPolling();
+      if (DB.students().length === 0) history.replaceState(null, '', '#/settings/students');
+      render();
+      return true;
+    } catch (e) {
+      if (!Storage.isAbort(e)) toast(errorMessage(e), 'error', 6000);
+      return false;
+    }
+  }
+
+  async function disconnect() {
+    await DB.flush();
+    stopPolling();
+    DB.close();
+    await Storage.forget();
+    resumeCandidate = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    render();
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') DB.checkRemote();
+    }, 4000);
+  }
+  function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+  /* ---------------- αλλαγές δεδομένων & ένδειξη αποθήκευσης ---------------- */
+
+  const isEditing = () => {
+    const a = document.activeElement;
+    return !!a && viewEl.contains(a) && a.matches('input:not([type="file"]), textarea, select');
+  };
+
+  function onDataChange(kind) {
+    if (kind === 'local' || kind === 'open') return; // οι προβολές ενημερώνονται μόνες τους
+    if (kind === 'remote') toast('Τα δεδομένα ενημερώθηκαν από άλλη συσκευή.');
+    if (isEditing()) { deferredRender = true; return; } // μην χαλάσουμε ό,τι γράφει ο χρήστης
+    render();
+  }
+
+  function paintStatus(s, err) {
+    const text = {
+      pending: 'Αποθήκευση…', saving: 'Αποθήκευση…', saved: 'Αποθηκεύτηκε', error: 'Σφάλμα αποθήκευσης',
+    }[s] || '';
+    const local = DB.backendKind() === 'local';
+    statusBtn.className = 'save-status ' + s + (local ? ' local' : '');
+    statusBtn.title = s === 'error'
+      ? errorMessage(err) + ' Πατήστε για νέα προσπάθεια.'
+      : (local ? 'Τα δεδομένα αποθηκεύονται μόνο σε αυτόν τον browser' : 'Αρχείο: ' + DB.backendLabel());
+    statusBtn.replaceChildren(...[
+      h('span', { class: 'ss-dot', 'aria-hidden': 'true' }),
+      h('span', { class: 'ss-text' }, text),
+      DB.backendLabel() ? h('span', { class: 'ss-file' }, DB.backendLabel()) : null,
+    ].filter(Boolean));
+    if (s === 'error' && !paintStatus.errorShown) {
+      paintStatus.errorShown = true;
+      toast('Δεν ήταν δυνατή η αποθήκευση. ' + errorMessage(err), 'error', 7000);
+    }
+    if (s === 'saved') paintStatus.errorShown = false;
+    paintSync();
+  }
+
+  // Σε iPad κ.λπ. η ένδειξη αποθήκευσης δίνει τη θέση της στο κουμπί «MEGA»
+  // (εκτός αν υπάρχει σφάλμα αποθήκευσης στη συσκευή).
+  function paintSync() {
+    statusBtn.hidden = MegaSync.active() && DB.status() !== 'error';
+    MegaSync.paint(megaBtn);
+  }
+
+  /* ---------------- έκδοση web (iPad): λειτουργία χωρίς internet ---------------- */
+
+  function registerServiceWorker() {
+    // Μόνο στην έκδοση web (index.html με manifest), όχι στο imerologio.html των Windows.
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    if (!document.querySelector('link[rel="manifest"]')) return;
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker:', e));
+  }
+
+  /* ---------------- πληκτρολόγιο & αφή ---------------- */
+
+  function navigate(dir) {
+    if (!route) return;
+    if (route.name === 'calendar') go('#/calendar/' + monthKey(route.y, route.m + dir), true);
+    else if (route.name === 'day') go('#/day/' + addDays(route.date, dir), true);
+  }
+
+  function onKey(e) {
+    if (!route || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    // Esc: κλείνει πρώτα την επεξεργασία μαθητή (και μέσα από το πεδίο σημείωσης), μετά επιστρέφει στο ημερολόγιο
+    if (e.key === 'Escape' && route.name === 'day') {
+      if (DayView.isEditing()) DayView.stopEditing();
+      else if (!e.target.closest('input, textarea, select')) go('#/calendar/' + route.date.slice(0, 7));
+      e.preventDefault();
+      return;
+    }
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    switch (e.key) {
+      case 'ArrowLeft': case 'PageUp': navigate(-1); break;
+      case 'ArrowRight': case 'PageDown': navigate(1); break;
+      default: return;
+    }
+    e.preventDefault();
+  }
+
+  function setupSwipe() {
+    let sx = null, sy = 0, st = 0;
+    viewEl.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1 || e.target.closest('input, textarea, select')) { sx = null; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    viewEl.addEventListener('touchend', e => {
+      if (sx === null) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      sx = null;
+      if (Date.now() - st < 600 && Math.abs(dx) > 70 && Math.abs(dy) < 50) navigate(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  /* ---------------- εκκίνηση ---------------- */
+
+  async function init() {
+    DB.onChange(onDataChange);
+    DB.onStatus(paintStatus);
+    window.addEventListener('hashchange', render);
+    document.addEventListener('keydown', onKey);
+    setupSwipe();
+    statusBtn.addEventListener('click', () => { if (DB.status() === 'error') DB.retry(); });
+    megaBtn.addEventListener('click', () => MegaSync.openDialog());
+    MegaSync.onChange(() => {
+      paintSync();
+      if (route && route.name === 'settings' && !isEditing()) render(); // ενημέρωση «Τελευταία φορά»
+    });
+    registerServiceWorker();
+
+    viewEl.addEventListener('focusout', () => {
+      setTimeout(() => { if (deferredRender && !isEditing()) render(); }, 0);
+    });
+    window.addEventListener('focus', () => {
+      if (!DB.isOpen()) return;
+      DB.checkRemote();
+      if (todayISO() !== renderedToday && !isEditing()) render(); // άλλαξε η μέρα
+    });
+    // Αποθήκευση αμέσως όταν κρύβεται/κλείνει το παράθυρο (και σημειώσεων που γράφονται τώρα).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && DB.isOpen()) { DayView.flushPending(); DB.flush(); }
+    });
+    window.addEventListener('beforeunload', e => {
+      if (!DB.isOpen()) return;
+      DayView.flushPending();
+      if (DB.hasUnsaved()) { DB.flush(); e.preventDefault(); e.returnValue = ''; }
+    });
+
+    let backend = null;
+    try { backend = await Storage.restore(); } catch { backend = null; }
+    if (backend) {
+      let granted = false;
+      try { granted = await backend.permission(false); } catch { granted = false; }
+      if (granted && await connect(backend)) { MegaSync.remind(); return; }
+      if (backend.kind === 'file') resumeCandidate = backend;
+    }
+    render();
+  }
+
+  init();
+
+  return { go, render, connect, disconnect, ensurePermission };
+})();
+
+</script>
+</body>
+</html>
