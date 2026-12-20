@@ -81,6 +81,7 @@ p:last-child { margin-bottom: 0; }
   transition: background .12s, border-color .12s;
 }
 .btn:hover { background: var(--surface-2); border-color: #c3c8d0; }
+a.btn { color: var(--text); text-decoration: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.danger { background: var(--no-strong); border-color: var(--no-strong); color: #fff; }
@@ -537,6 +538,61 @@ textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
 .toast.leaving { opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
+/* ================= Στατιστικά ================= */
+.page.stats { max-width: 1100px; }
+.stats-toolbar { row-gap: 10px; }
+.stats-title { margin: 0; min-width: 240px; padding: 4px 10px; font-size: 22px; font-weight: 700; text-align: center; }
+.st-filled { --c-bg: #fff8e6; --c-bd: #fbbf24; --c-tx: var(--rp-tx); --c-strong: var(--rp-strong); }
+.st-held { --c-bg: var(--accent-soft); --c-bd: var(--accent); --c-tx: var(--accent); --c-strong: var(--accent); }
+
+.seg {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+}
+.seg-btn {
+  min-height: 34px; padding: 4px 12px; border: 0; border-radius: 7px;
+  background: none; color: var(--muted); font-weight: 600; cursor: pointer;
+}
+.seg-btn:hover { background: var(--surface-2); color: var(--text); }
+.seg-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+.table-wrap { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+.stats-table thead th {
+  vertical-align: bottom; text-align: center; line-height: 1.25;
+  font-size: 12.5px; font-weight: 650; color: var(--muted);
+}
+.stats-table .th-ic { display: block; margin-bottom: 2px; font-size: 15px; font-weight: 800; color: var(--c-strong, var(--text)); }
+.stats-table th.lbl { width: 30%; text-align: left; font-weight: 600; }
+.stats-table thead th.lbl { color: var(--muted); }
+.stats-table th.lbl a { color: var(--text); text-decoration: none; }
+.stats-table td.num { text-align: center; font-size: 16px; font-weight: 650; color: var(--c-strong); }
+.stats-table td.num.zero { color: #c3c9d2; font-weight: 500; }
+.stats-table .held { background: var(--surface-2); }
+.stats-table td.held { color: var(--text); font-weight: 750; }
+.stats-table td.held.zero { color: #c3c9d2; }
+.stats-table tr.link-row { cursor: pointer; }
+.stats-table tr.link-row:hover { background: var(--surface-2); }
+.stats-table tr.link-row:hover th.lbl a { color: var(--accent); text-decoration: underline; }
+.stats-table tfoot th, .stats-table tfoot td { border-bottom: 0; border-top: 2px solid var(--border-strong); }
+.stats-bar { display: flex; gap: 1px; max-width: 220px; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; }
+.stats-bar span { min-width: 3px; background: var(--c-bd); }
+.stats-help { margin: 12px 0 0; }
+
+.ss-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.ss-head h2 { margin: 0; }
+.lesson-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lesson-row {
+  display: grid; grid-template-columns: 118px minmax(0, 260px) minmax(0, 1fr); gap: 2px 14px; align-items: baseline;
+  padding: 8px 12px; border-radius: 8px; border-left: 4px solid var(--c-bd);
+  background: var(--surface-2); color: var(--text); text-decoration: none;
+}
+.lesson-row:hover { background: var(--c-bg); }
+.lr-date { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lr-status { font-weight: 600; color: var(--c-strong); }
+.lr-note { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* ================= Μικρότερες οθόνες ================= */
 @media (max-width: 1000px) {
   .brand span { display: none; }
@@ -551,6 +607,10 @@ textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
   .weekly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .student-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .lc-actions { grid-template-columns: 1fr; }
+  .stats-table th, .stats-table td { padding: 8px 6px; }
+  .stats-table thead th { font-size: 11.5px; }
+  .lesson-row { grid-template-columns: 112px minmax(0, 1fr); }
+  .lesson-row .lr-note { grid-column: 1 / -1; }
 }
 
 @media (max-width: 640px) {
@@ -564,6 +624,11 @@ textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
   .cal-title { font-size: 18px; min-width: 0; padding: 4px 6px; white-space: nowrap; }
   .cal-title .caret { display: none; }
   .cal-nav { width: 100%; justify-content: space-between; }
+  .stats-title { font-size: 17px; min-width: 0; padding: 4px 2px; }
+  .seg { width: 100%; }
+  .seg-btn { flex: 1; padding: 4px; font-size: 13px; }
+  .stats-table th.lbl { min-width: 120px; }
+  .stats-table td.num { font-size: 15px; }
   .cell { min-height: 62px; padding: 4px; }
   .cell-num { font-size: 13px; min-width: 22px; height: 22px; }
   .chips { flex-direction: row; flex-wrap: wrap; gap: 3px; padding-left: 3px; }
@@ -579,6 +644,15 @@ textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
   .day-toggle { font-size: 13px; }
 }
 
+/* Κινητό: χωράνε οι τρεις καρτέλες και το κουμπί MEGA (μόνο εικονίδιο· το όνομά του είναι στο title) */
+@media (max-width: 480px) {
+  .brand { display: none; }
+  .tabs { gap: 2px; }
+  .tabs a { padding: 8px 7px; }
+  .mega-btn { padding: 0 10px; }
+  .mega-btn .mb-text { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -589,6 +663,7 @@ textarea.input { resize: vertical; min-height: 72px; line-height: 1.4; }
   </div>
   <nav class="tabs" aria-label="Κύριο μενού">
     <a href="#/calendar" data-tab="calendar">Ημερολόγιο</a>
+    <a href="#/stats" data-tab="stats">Στατιστικά</a>
     <a href="#/settings" data-tab="settings">Ρυθμίσεις</a>
   </nav>
   <button type="button" class="save-status" id="save-status"></button>
@@ -1265,6 +1340,34 @@ const DB = (() => {
     return n;
   }
 
+  // Σύνολα ανά μαθητή για τις ημέρες from..to (συμπεριλαμβάνονται), μετρημένα όπως στο monthStats.
+  //   taught / not_taught / replacement: καταχωρήσεις στη θέση του μαθητή
+  //   pending:  περασμένα μαθήματα χωρίς καταχώρηση · upcoming: από σήμερα και μετά, χωρίς καταχώρηση
+  //   filledIn: αναπληρώσεις που έκανε ο μαθητής στη θέση άλλου («Μαθητής αναπλήρωσης»)
+  function periodStats(from, to, today) {
+    const rows = new Map();
+    const row = s => {
+      let r = rows.get(s.id);
+      if (!r) rows.set(s.id, r = { student: s, taught: 0, not_taught: 0, replacement: 0, pending: 0, upcoming: 0, filledIn: 0 });
+      return r;
+    };
+    for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
+      for (const it of dayList(iso)) {
+        const r = row(it.student);
+        if (it.entry) {
+          r[it.entry.status]++;
+          const sub = it.entry.status === 'replacement' && it.entry.replacementId ? student(it.entry.replacementId) : null;
+          if (sub) row(sub).filledIn++;
+        } else if (iso < today) {
+          r.pending++;
+        } else {
+          r.upcoming++;
+        }
+      }
+    }
+    return [...rows.values()].sort((a, b) => byName(a.student, b.student));
+  }
+
   function replacementName(e) {
     if (!e || !e.replacementId) return e && e.replacementName ? e.replacementName : '';
     const s = student(e.replacementId);
@@ -1331,7 +1434,7 @@ const DB = (() => {
     onChange: fn => changeFns.add(fn),
     onStatus: fn => statusFns.add(fn),
     open, adopt, close, flush, retry, checkRemote,
-    students, student, isScheduled, entry, dayList, monthStats, countEntries, replacementName,
+    students, student, isScheduled, entry, dayList, monthStats, periodStats, countEntries, replacementName,
     saveStudent, deleteStudent, setEntry, clearEntry, exportData, importData,
     _merge: merge, // για δοκιμές
   };
@@ -2378,7 +2481,7 @@ const SettingsView = (() => {
     h('div', { class: 'card' },
       h('h2', null, 'Συντομεύσεις πληκτρολογίου'),
       h('ul', { class: 'steps' },
-        h('li', null, h('b', null, '← →'), ' προηγούμενος / επόμενος μήνας ή ημέρα'),
+        h('li', null, h('b', null, '← →'), ' προηγούμενος / επόμενος μήνας ή ημέρα (στα Στατιστικά: προηγούμενο / επόμενο διάστημα)'),
         h('li', null, h('b', null, 'Esc'), ' κλείνει την επεξεργασία μαθητή ή επιστρέφει στο ημερολόγιο'))));
   }
 
@@ -2461,9 +2564,282 @@ const SettingsView = (() => {
 <script>
 'use strict';
 
+/* Στατιστικά μαθημάτων ανά μαθητή: εβδομάδα, μήνας, σχολική χρονιά, έτος.
+ *   #/stats/<διάστημα>/<αρχή>[/<μαθητής>]   π.χ. #/stats/month/2026-12, #/stats/week/2026-12-14/s123
+ * Μετράει όπως τα «Σύνολα μήνα» του ημερολογίου (DB.periodStats). */
+const StatsView = (() => {
+  const PERIODS = [['week', 'Εβδομάδα'], ['month', 'Μήνας'], ['school', 'Σχολική χρονιά'], ['year', 'Έτος']];
+  // [κλειδί, τίτλος, χρώμα, εικονίδιο, επεξήγηση]
+  const COLUMNS = [
+    ['taught', 'Διδάχθηκε', 'st-taught', '✓', 'Μαθήματα που έγιναν στην ώρα του μαθητή'],
+    ['not_taught', 'Δεν διδάχθηκε', 'st-not', '✕', 'Μαθήματα που δεν έγιναν'],
+    ['replacement', 'Αναπλήρωση', 'st-repl', '⇄', 'Στην ώρα του μαθητή ήρθε άλλος μαθητής για αναπλήρωση'],
+    ['filledIn', 'Ήρθε σε αναπλήρωση', 'st-filled', '↺', 'Μαθήματα που έκανε ο μαθητής στην ώρα άλλου μαθητή'],
+    ['pending', 'Χωρίς καταχώρηση', 'st-pending', '•', 'Περασμένα μαθήματα που δεν έχουν συμπληρωθεί'],
+  ];
+  const HELD_HELP = 'Μαθήματα που έγιναν: «Διδάχθηκε» + «Ήρθε σε αναπλήρωση»';
+  const KEYS = [...COLUMNS.map(c => c[0]), 'upcoming'];
+  const ZERO = Object.fromEntries(KEYS.map(k => [k, 0]));
+  const held = c => c.taught + c.filledIn;
+  const hashFor = (period, anchor, sid) => `#/stats/${period}/${anchor}${sid ? '/' + sid : ''}`;
+
+  /* ---------------- διαστήματα ---------------- */
+
+  const mondayOf = iso => addDays(iso, -((fromISO(iso).getDay() + 6) % 7));
+  const schoolYearOf = iso => { const d = fromISO(iso); return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; };
+  const dayMonth = d => `${d.getDate()} ${GR.monthsGen[d.getMonth()]}`;
+
+  function rangeTitle(from, to) {
+    const a = fromISO(from), b = fromISO(to);
+    if (a.getFullYear() !== b.getFullYear()) return `${dayMonth(a)} ${a.getFullYear()} – ${dayMonth(b)} ${b.getFullYear()}`;
+    if (a.getMonth() !== b.getMonth()) return `${dayMonth(a)} – ${dayMonth(b)} ${b.getFullYear()}`;
+    return `${a.getDate()} – ${dayMonth(b)} ${b.getFullYear()}`;
+  }
+
+  // Το διάστημα του route, με προεπιλογές: { period, anchor, from, to, title }
+  function resolve(period, anchor, today) {
+    if (period === 'week') {
+      const from = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(anchor || '') ? anchor : today);
+      const to = addDays(from, 6);
+      return { period, anchor: from, from, to, title: rangeTitle(from, to) };
+    }
+    if (period === 'school' || period === 'year') {
+      const y = /^\d{4}$/.test(anchor || '') ? +anchor : (period === 'school' ? schoolYearOf(today) : +today.slice(0, 4));
+      return period === 'school'
+        ? { period, anchor: String(y), from: `${y}-09-01`, to: `${y + 1}-08-31`, title: `Σχολική χρονιά ${y}–${y + 1}` }
+        : { period, anchor: String(y), from: `${y}-01-01`, to: `${y}-12-31`, title: String(y) };
+    }
+    const mm = /^(\d{4})-(\d{2})$/.exec(anchor || '');
+    const first = mm ? new Date(+mm[1], +mm[2] - 1, 1) : new Date(+today.slice(0, 4), +today.slice(5, 7) - 1, 1);
+    const y = first.getFullYear(), m = first.getMonth();
+    return {
+      period: 'month', anchor: monthKey(y, m), title: `${GR.months[m]} ${y}`,
+      from: toISO(first), to: toISO(new Date(y, m + 1, 0)),
+    };
+  }
+
+  // Η αρχή του προηγούμενου (dir = -1) ή επόμενου (dir = 1) διαστήματος.
+  function shift(p, dir) {
+    if (p.period === 'week') return addDays(p.anchor, 7 * dir);
+    if (p.period === 'month') { const [y, m] = p.anchor.split('-').map(Number); return monthKey(y, m - 1 + dir); }
+    return String(+p.anchor + dir);
+  }
+
+  // Αλλαγή είδους διαστήματος: κρατάμε τη σημερινή μέρα αν είναι μέσα, αλλιώς την αρχή του διαστήματος.
+  function anchorFor(period, p, today) {
+    const ref = p.from <= today && today <= p.to ? today : p.from;
+    if (period === 'week') return mondayOf(ref);
+    if (period === 'month') return ref.slice(0, 7);
+    if (period === 'school') return String(schoolYearOf(ref));
+    return ref.slice(0, 4);
+  }
+
+  // Για τα βέλη ← → και το σύρσιμο με το δάχτυλο.
+  function neighbour(route, dir) {
+    const p = resolve(route.period, route.anchor, todayISO());
+    return hashFor(p.period, shift(p, dir), route.sid);
+  }
+
+  // Ανάλυση ενός μαθητή: χρονιά → μήνες, μήνας → εβδομάδες (κομμένες στα όρια του μήνα).
+  function parts(p) {
+    const out = [];
+    if (p.period === 'school' || p.period === 'year') {
+      const [y0, m0] = p.from.split('-').map(Number);
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(y0, m0 - 1 + i, 1);
+        out.push({
+          label: GR.months[d.getMonth()] + (p.period === 'school' ? ' ' + d.getFullYear() : ''),
+          from: toISO(d), to: toISO(new Date(d.getFullYear(), d.getMonth() + 1, 0)),
+          period: 'month', anchor: monthKey(d.getFullYear(), d.getMonth()),
+        });
+      }
+    } else if (p.period === 'month') {
+      for (let from = p.from; from <= p.to;) {
+        const end = addDays(mondayOf(from), 6);
+        const to = end < p.to ? end : p.to;
+        const a = fromISO(from), b = fromISO(to);
+        out.push({
+          label: from === to ? dayMonth(a) : `${a.getDate()} – ${dayMonth(b)}`,
+          from, to, period: 'week', anchor: mondayOf(from),
+        });
+        from = addDays(to, 1);
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- προβολή ---------------- */
+
+  function render(root, route) {
+    const today = todayISO();
+    const p = resolve(route.period, route.anchor, today);
+    const s = route.sid ? DB.student(route.sid) : null;
+    if (route.sid && !s) history.replaceState(null, '', hashFor(p.period, p.anchor)); // διαγραμμένος μαθητής
+    const sid = s ? s.id : '';
+    const go = (period, anchor) => App.go(hashFor(period, anchor, sid), true);
+
+    const page = h('section', { class: 'page stats' },
+      h('div', { class: 'cal-toolbar stats-toolbar' },
+        h('div', { class: 'cal-nav' },
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Προηγούμενο (←)',
+            'aria-label': 'Προηγούμενο διάστημα', onclick: () => go(p.period, shift(p, -1)),
+          }, '‹'),
+          h('h1', { class: 'stats-title' }, p.title),
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Επόμενο (→)',
+            'aria-label': 'Επόμενο διάστημα', onclick: () => go(p.period, shift(p, 1)),
+          }, '›'),
+          h('button', {
+            type: 'button', class: 'btn', onclick: () => go(p.period, resolve(p.period, null, today).anchor),
+          }, 'Σήμερα')),
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Διάστημα' },
+          PERIODS.map(([key, label]) => h('button', {
+            type: 'button', class: 'seg-btn' + (key === p.period ? ' active' : ''),
+            'aria-pressed': key === p.period ? 'true' : 'false',
+            onclick: () => go(key, anchorFor(key, p, today)),
+          }, label)))));
+    if (s) studentPage(page, s, p, today);
+    else overview(page, p, today);
+    root.append(page);
+  }
+
+  function overview(page, p, today) {
+    if (!DB.students().length) {
+      page.append(h('div', { class: 'card' },
+        h('h2', null, 'Δεν υπάρχουν ακόμη μαθητές'),
+        h('p', { class: 'muted' }, 'Προσθέστε μαθητές από τις Ρυθμίσεις για να δείτε στατιστικά.'),
+        h('a', { class: 'btn primary', href: '#/settings/students' }, 'Μαθητές')));
+      return;
+    }
+    const rows = DB.periodStats(p.from, p.to, today);
+    if (!rows.length) {
+      page.append(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Δεν υπάρχουν μαθήματα σε αυτό το διάστημα.')));
+      return;
+    }
+    const upcoming = rows.reduce((n, r) => n + r.upcoming, 0);
+    page.append(h('div', { class: 'card' },
+      table('Μαθητής', rows.map(r => ({ label: r.student.name, href: hashFor(p.period, p.anchor, r.student.id), c: r, bar: true }))),
+      h('p', { class: 'muted small stats-help' },
+        '«Αναπλήρωση»: στην ώρα του μαθητή ήρθε άλλος μαθητής. «Ήρθε σε αναπλήρωση»: ο μαθητής έκανε μάθημα ' +
+        'στην ώρα άλλου. «Έγιναν» = Διδάχθηκε + Ήρθε σε αναπλήρωση. Πατήστε έναν μαθητή για λεπτομέρειες.'),
+      upcoming ? h('p', { class: 'muted small stats-help' },
+        `Μένουν ακόμη ${plural(upcoming, 'προγραμματισμένο μάθημα', 'προγραμματισμένα μαθήματα')} σε αυτό το διάστημα.`) : null));
+  }
+
+  function studentPage(page, s, p, today) {
+    const mine = (from, to) => DB.periodStats(from, to, today).find(r => r.student.id === s.id) || ZERO;
+    const c = mine(p.from, p.to);
+    const days = WEEK_ORDER.filter(d => s.days.includes(d)).map(d => GR.days[d]).join(', ');
+
+    page.append(h('div', { class: 'card' },
+      h('div', { class: 'ss-head' },
+        h('a', { class: 'btn small', href: hashFor(p.period, p.anchor) }, '‹ Όλοι οι μαθητές'),
+        h('div', null,
+          h('h2', null, s.name),
+          h('div', { class: 'muted small' },
+            days ? 'Μαθήματα: ' + days : 'Χωρίς σταθερό πρόγραμμα',
+            s.endDate ? ` · έως ${formatShort(s.endDate)}` : ''))),
+      h('div', { class: 'cal-stats' },
+        COLUMNS.map(([k, label, cls, icon, help]) => h('span', { class: 'stat ' + cls, title: help },
+          h('span', { class: 'stat-ic', 'aria-hidden': 'true' }, icon), label, h('b', null, c[k]))),
+        h('span', { class: 'stat st-held', title: HELD_HELP }, 'Έγιναν', h('b', null, held(c))))));
+
+    const sub = parts(p);
+    if (sub.length) {
+      const byWeek = p.period === 'month';
+      page.append(h('div', { class: 'card' },
+        h('h2', null, byWeek ? 'Ανά εβδομάδα' : 'Ανά μήνα'),
+        table(byWeek ? 'Εβδομάδα' : 'Μήνας', sub.map(x => ({ label: x.label, href: hashFor(x.period, x.anchor, s.id), c: mine(x.from, x.to) })))));
+    }
+
+    const list = lessonsOf(s, p, today);
+    page.append(h('div', { class: 'card' },
+      h('h2', null, 'Μαθήματα'),
+      list.length
+        ? h('ul', { class: 'lesson-list' }, list.map(lessonItem))
+        : h('p', { class: 'muted' }, 'Δεν υπάρχουν περασμένα μαθήματα σε αυτό το διάστημα.'),
+      c.upcoming ? h('p', { class: 'muted small stats-help' },
+        `Μένουν ακόμη ${plural(c.upcoming, 'προγραμματισμένο μάθημα', 'προγραμματισμένα μαθήματα')} σε αυτό το διάστημα.`) : null));
+  }
+
+  // rows: [{ label, href, c (σύνολα), bar }]
+  function table(head, rows) {
+    const sum = Object.fromEntries(KEYS.map(k => [k, rows.reduce((n, r) => n + r.c[k], 0)]));
+    const num = (v, cls) => h('td', { class: `num ${cls}${v ? '' : ' zero'}` }, v);
+    const cells = c => [...COLUMNS.map(([k, , cls]) => num(c[k], cls)), num(held(c), 'held')];
+    return h('div', { class: 'table-wrap' },
+      h('table', { class: 'stats-table' },
+        h('thead', null, h('tr', null,
+          h('th', { scope: 'col', class: 'lbl' }, head),
+          COLUMNS.map(([, label, cls, icon, help]) => h('th', { scope: 'col', class: 'num ' + cls, title: help },
+            h('span', { class: 'th-ic', 'aria-hidden': 'true' }, icon), label)),
+          h('th', { scope: 'col', class: 'num held', title: HELD_HELP }, h('span', { class: 'th-ic', 'aria-hidden': 'true' }, 'Σ'), 'Έγιναν'))),
+        h('tbody', null, rows.map(r => h('tr', {
+          class: 'link-row',
+          onclick: e => { if (!e.target.closest('a')) App.go(r.href); },
+        },
+        h('th', { scope: 'row', class: 'lbl' },
+          h('a', { href: r.href }, r.label),
+          r.bar ? bar(r.c) : null),
+        cells(r.c)))),
+        rows.length > 1 ? h('tfoot', null, h('tr', null, h('th', { scope: 'row', class: 'lbl' }, 'Σύνολο'), cells(sum))) : null));
+  }
+
+  // Λεπτή μπάρα με την αναλογία των μαθημάτων του μαθητή (στην ώρα του).
+  function bar(c) {
+    const segs = [['taught', 'st-taught'], ['not_taught', 'st-not'], ['replacement', 'st-repl'], ['pending', 'st-pending']]
+      .filter(([k]) => c[k]);
+    if (!segs.length) return null;
+    return h('div', { class: 'stats-bar', 'aria-hidden': 'true' },
+      segs.map(([k, cls]) => h('span', { class: cls, style: `flex-grow: ${c[k]}` })));
+  }
+
+  // Τα μαθήματα ενός μαθητή στο διάστημα: όσα πέρασαν ή έχουν καταχώρηση, και οι αναπληρώσεις που έκανε.
+  function lessonsOf(s, p, today) {
+    const out = [];
+    for (let iso = p.from; iso <= p.to; iso = addDays(iso, 1)) {
+      for (const it of DB.dayList(iso)) {
+        if (it.student.id === s.id) {
+          if (it.entry || iso < today) out.push({ iso, kind: it.entry ? it.entry.status : 'pending', entry: it.entry });
+        } else if (it.entry && it.entry.status === 'replacement' && it.entry.replacementId === s.id) {
+          out.push({ iso, kind: 'filledIn', entry: it.entry, slotOf: it.student });
+        }
+      }
+    }
+    return out;
+  }
+
+  function lessonItem({ iso, kind, entry, slotOf }) {
+    let cls, text;
+    if (kind === 'filledIn') {
+      cls = 'st-filled';
+      text = `↺ Ήρθε σε αναπλήρωση (ώρα: ${slotOf.name})`;
+    } else if (kind === 'pending') {
+      cls = 'st-pending';
+      text = '• Χωρίς καταχώρηση';
+    } else {
+      cls = STATUSES[kind].cls;
+      text = `${STATUSES[kind].icon} ${STATUSES[kind].label}`;
+      const rn = kind === 'replacement' ? DB.replacementName(entry) : '';
+      if (rn) text += ` (ήρθε: ${rn})`;
+    }
+    return h('li', null, h('a', { class: 'lesson-row ' + cls, href: '#/day/' + iso, title: 'Άνοιγμα της ημέρας' },
+      h('span', { class: 'lr-date' }, `${GR.daysShort[fromISO(iso).getDay()]} ${formatShort(iso)}`),
+      h('span', { class: 'lr-status' }, text),
+      entry && entry.note ? h('span', { class: 'lr-note' }, entry.note) : null));
+  }
+
+  return { render, neighbour };
+})();
+
+</script>
+<script>
+'use strict';
+
 /* Κεντρικός έλεγχος: πλοήγηση, σύνδεση με αρχείο, ένδειξη αποθήκευσης */
 const App = (() => {
-  const VIEWS = { calendar: CalendarView, day: DayView, settings: SettingsView };
+  const VIEWS = { calendar: CalendarView, day: DayView, settings: SettingsView, stats: StatsView };
   const viewEl = document.getElementById('view');
   const topbar = document.getElementById('topbar');
   const statusBtn = document.getElementById('save-status');
@@ -2475,12 +2851,14 @@ const App = (() => {
   let deferredRender = false;
   let renderedToday = todayISO();
 
-  /* ---- πλοήγηση (#/calendar/2026-12, #/day/2026-12-07, #/settings/students|file|backup|help) ---- */
+  /* ---- πλοήγηση (#/calendar/2026-12, #/day/2026-12-07, #/settings/students|file|backup|help,
+          #/stats/week|month|school|year/<αρχή>[/<μαθητής>]) ---- */
 
   function parseHash() {
-    const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+    const [name, arg, arg2, arg3] = location.hash.replace(/^#\/?/, '').split('/');
     if (name === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(arg || '')) return { name: 'day', date: arg };
     if (name === 'settings') return { name, tab: arg || 'students' };
+    if (name === 'stats') return { name, period: arg || '', anchor: arg2 || '', sid: arg3 || '' };
     if (name === 'students') return { name: 'settings', tab: 'students' }; // παλιός σύνδεσμος
     const mm = /^(\d{4})-(\d{2})$/.exec(arg || '');
     if (name === 'calendar' && mm && +mm[2] >= 1 && +mm[2] <= 12) return { name: 'calendar', y: +mm[1], m: +mm[2] - 1 };
@@ -2500,7 +2878,8 @@ const App = (() => {
   }
 
   const sameRoute = (a, b) => !!a && !!b && a.name === b.name && a.date === b.date &&
-    a.y === b.y && a.m === b.m && a.tab === b.tab;
+    a.y === b.y && a.m === b.m && a.tab === b.tab &&
+    a.period === b.period && a.anchor === b.anchor && a.sid === b.sid;
 
   function render() {
     deferredRender = false;
@@ -2535,6 +2914,8 @@ const App = (() => {
     viewEl.className = 'view view-' + route.name;
     viewEl.replaceChildren();
     VIEWS[route.name].render(viewEl, route);
+    // Τα «Στατιστικά» θυμούνται το διάστημα και τον μαθητή που βλέπαμε (η προβολή ίσως διόρθωσε τη διεύθυνση).
+    if (route.name === 'stats') { route = parseHash(); topbar.querySelector('[data-tab="stats"]').href = location.hash; }
     if (same) {
       window.scrollTo(0, scroll);
       restoreFocus(viewEl, focus);
@@ -2668,6 +3049,7 @@ const App = (() => {
     if (!route) return;
     if (route.name === 'calendar') go('#/calendar/' + monthKey(route.y, route.m + dir), true);
     else if (route.name === 'day') go('#/day/' + addDays(route.date, dir), true);
+    else if (route.name === 'stats') go(StatsView.neighbour(route, dir), true);
   }
 
   function onKey(e) {
@@ -2689,10 +3071,13 @@ const App = (() => {
     e.preventDefault();
   }
 
+  // Σε πίνακα που κυλάει οριζόντια (στενή οθόνη) το σύρσιμο κυλάει τον πίνακα και δεν αλλάζει σελίδα.
+  const scrollsSideways = el => { const w = el.closest('.table-wrap'); return !!w && w.scrollWidth > w.clientWidth + 1; };
+
   function setupSwipe() {
     let sx = null, sy = 0, st = 0;
     viewEl.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1 || e.target.closest('input, textarea, select')) { sx = null; return; }
+      if (e.touches.length !== 1 || e.target.closest('input, textarea, select') || scrollsSideways(e.target)) { sx = null; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
     }, { passive: true });
     viewEl.addEventListener('touchend', e => {

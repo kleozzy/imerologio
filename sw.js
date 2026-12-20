@@ -3,7 +3,7 @@
 // ανοίγει και χωρίς internet. Τα δεδομένα ΔΕΝ περνούν από εδώ· μένουν στη
 // συσκευή (localStorage) και στο αρχείο του MEGA.
 // Το build.mjs συμπληρώνει την έκδοση και τη λίστα αρχείων.
-const VERSION = "ed6008bbfa2d";
+const VERSION = "76294ffa22ac";
 const ASSETS = ["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 const CACHE = 'imerologio-' + VERSION;
 
